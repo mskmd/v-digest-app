@@ -53,12 +53,12 @@ async function unzip(blob) {
 }
 
 /* ---------- fetching ---------- */
-let syncing = false;
+let syncing = false, trouble = null;
 async function sync(loud) {
   if (syncing) return; syncing = true; asked = Date.now();
   try {
-    const idx = JSON.parse(await (await gh("contents/index.json?ref=app-data", {raw: true})).text()), have = await keys();
-    const want = idx.runs.filter(r => r.at > idx.runs[0].at - 86400).slice(0, 3);
+    const idx = JSON.parse(await (await gh("contents/index.json?ref=app-data", {raw: true})).text()), have = await keys(); trouble = idx.problem || null;
+    const want = (idx.runs || []).filter(r => r.at > idx.runs[0].at - 86400).slice(0, 3);
     let fresh = false;
     for (const r of want) {
       if (have.includes("run:" + r.at)) continue;
@@ -99,12 +99,20 @@ function mark(s, d) {
   const k = s.k, m = marks[k] = {...marks[k], title: s.ar || s.en, ...d, t: Math.floor(Date.now() / 1000)}; dirty = true; keepMarks();
   clearTimeout(mark.t); mark.t = setTimeout(() => syncMarks().catch(() => {}), 4000); return m;
 }
-const st = s => { for (const p of s.posts || [s]) if (marks[p.k]) return marks[p.k].status || ""; return ""; }, mk = s => { for (const p of s.posts || [s]) if (marks[p.k]) return marks[p.k]; return {}; };
+/* any copy of the story may carry the pick; the newest word counts */
+const mk = s => Object.assign({}, ...(s.posts || [s]).map(p => marks[p.k]).filter(Boolean).sort((a, b) => (a.t || 0) - (b.t || 0))), st = s => mk(s).status || "";
 
 /* ---------- stories ---------- */
 function stories() {
-  const seen = new Set(), out = [];
-  for (const r of R) for (const s of r.d.stories) { if (s.posts.some(p => seen.has(p.k))) continue; s.posts.forEach(p => seen.add(p.k)); s.k = s.posts[0].k; s.clips = r.d.clips; out.push(s); }
+  const seen = new Set(), out = [], fresh = {}, now = Date.now() / 1000;            /* newest run first; it also brings new view counts for stories shown earlier */
+  for (const r of R) {
+    for (const s of r.d.stories) {
+      if (s.posts.some(p => seen.has(p.k))) continue; s.posts.forEach(p => seen.add(p.k)); s.k = s.posts[0].k; s.clips = r.d.clips;
+      for (const p of s.posts) if (fresh[p.k] > p.views) { s.total += fresh[p.k] - p.views; p.views = fresh[p.k]; }
+      s.age = Math.max(0, now - Math.min(...s.posts.map(p => p.t))) / 3600; out.push(s);
+    }
+    for (const [k, v] of Object.entries(r.d.again || {})) fresh[k] = Math.max(v, fresh[k] || 0);
+  }
   return out.sort((a, b) => b.rank - a.rank);
 }
 const leftOut = () => { const seen = new Set(stories().flatMap(s => s.posts.map(p => p.k))); return R.flatMap(r => r.d.left.map(p => single(p, r.d.clips))).filter(s => !seen.has(s.k) && seen.add(s.k)); };
@@ -251,7 +259,7 @@ function watch() { clearTimeout(watch.t); if (job && !document.hidden) watch.t =
 async function look() {
   try {
     const l = (await gh(`${WF}/runs?per_page=5`)).workflow_runs, r = job?.id ? l.find(x => x.id === job.id) : l.find(x => Date.parse(x.created_at) > (job ? job.t0 - 30000 : Infinity)) || (job ? null : l.find(x => x.status !== "completed"));
-    if (job && r) { job.id = r.id; if (r.status === "completed") { const k = job.kind; job = null; head(); if (r.conclusion === "success") { await sync(); if (k === "rising") tab = "rising"; if ($("#feed").hidden) draw(); toast(t("done")); navigator.vibrate?.([40, 60, 40]); } else { draw(); toast(t("failed"), 4500); } return; } }
+    if (job && r) { job.id = r.id; if (r.status === "completed") { const k = job.kind; job = null; head(); if (r.conclusion === "success") { await sync(); if (k === "rising") tab = "rising"; if ($("#feed").hidden) draw(); toast(t("done")); navigator.vibrate?.([40, 60, 40]); } else { const t0 = Date.parse(r.created_at) / 1000; await sync(); draw(); toast(trouble?.at > t0 ? trouble.text : t(r.conclusion === "cancelled" ? "stopped2" : "failed"), 7000); } return; } }
     else if (!job && r) return follow(r);
     else if (job && !job.id && Date.now() - job.t0 > 120000) { job = null; toast(t("failed"), 4500); }
     head();
