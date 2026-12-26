@@ -4,7 +4,7 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const http = u => /^https:\/\//.test(u || "") ? u : "#", LS = localStorage;
 const cfg = {get owner() { return LS.gh_owner || ""; }, get repo() { return LS.gh_repo || ""; }, get token() { return LS.gh_token || ""; }, get auto() { return LS.auto !== "no"; }, get mail() { return LS.mail !== "no"; }};
-let lang = LS.lang || "en", tab = "videos", R = [], rise = {items: []}, marks = JSON.parse(LS.marks || "{}"), dirty = LS.dirty === "1", job = null, feed = [], quiet = LS.sound !== "on", asked = 0;
+let lang = LS.lang || "en", tab = "videos", R = [], rise = {items: []}, RES = null, rm = "", rf = "wins", marks = JSON.parse(LS.marks || "{}"), dirty = LS.dirty === "1", job = null, feed = [], quiet = LS.sound !== "on", asked = 0;
 const F = {sec: "all", q: "", fresh: false, notours: false, clean: false, sort: "rank"};
 const t = k => WORDS[lang][k] ?? k, ORDER = ["instagram", "tiktok", "facebook", "x"], NAME = {instagram: "Instagram", tiktok: "TikTok", facebook: "Facebook", x: "X"};
 const ICON = {instagram: "M7 2h10a5 5 0 015 5v10a5 5 0 01-5 5H7a5 5 0 01-5-5V7a5 5 0 015-5zm0 2a3 3 0 00-3 3v10a3 3 0 003 3h10a3 3 0 003-3V7a3 3 0 00-3-3H7zm5 3a5 5 0 110 10 5 5 0 010-10zm0 2a3 3 0 100 6 3 3 0 000-6zm5.300-3.500a1.200 1.200 0 110 2.400 1.200 1.200 0 010-2.400z",
@@ -70,6 +70,7 @@ async function sync(loud) {
     }
     for (const k of have) if (k.startsWith("run:") && !want.some(r => k === "run:" + r.at)) await del(k);
     if ((idx.rising || 0) !== rise.at) { rise = JSON.parse(await (await gh("contents/rising.json?ref=app-data", {raw: true})).text()); await put("rising", rise); fresh = true; }
+    if ((idx.results || 0) > (RES?.stamp || 0)) { RES = {...JSON.parse(await (await gh("contents/results.json?ref=app-data", {raw: true})).text()), stamp: idx.results}; await put("results", RES); fresh = true; }
     await syncMarks(); if (fresh || !R.length) await load();
     if ($("#feed").hidden) draw(); else head();
   } catch (e) { if (e.code === 1) tab = "settings"; else if (loud || e.code) toast(why(e), 4200); if (!R.length) draw(); }
@@ -77,7 +78,7 @@ async function sync(loud) {
 }
 async function load() {
   const ks = (await keys()).filter(k => k.startsWith("run:")).sort().reverse(); R = []; for (const k of ks) { const r = await get(k); if (r) R.push(r); }
-  rise = await get("rising") || rise; for (const x of rise.items) x.k = x.k || idOf(x);
+  RES = await get("results") || RES; rise = await get("rising") || rise; for (const x of rise.items) x.k = x.k || idOf(x);
 }
 /* rising videos carry no short key; their cover is found through the address */
 const idOf = x => md5(x.url).slice(0, 16);
@@ -116,7 +117,7 @@ function stories() {
   return out.sort((a, b) => b.rank - a.rank);
 }
 const leftOut = () => { const seen = new Set(stories().flatMap(s => s.posts.map(p => p.k))); return R.flatMap(r => r.d.left.map(p => single(p, r.d.clips))).filter(s => !seen.has(s.k) && seen.add(s.k)); };
-const single = (p, clips) => ({k: p.k, ar: p.ar || "", en: p.en, sec: "left", score: p.score, total: p.views, age: Math.max(0, (Date.now() / 1000 - p.t) / 3600), speed: p.speed ?? Math.round(p.views / Math.max(1, (Date.now() / 1000 - p.t) / 3600)), pages: 1, arab_pages: 1, chk: "", cc: "", shows: "", rank: 0, posts: [p], clips, hist: p.hist, state: p.state, was: p.was, checked: p.checked, t: p.t});
+const single = (p, clips) => ({k: p.k, ar: p.ar || "", en: p.en, sec: "left", score: p.score, total: p.views, age: Math.max(0, (Date.now() / 1000 - p.t) / 3600), speed: p.speed ?? Math.round(p.views / Math.max(1, (Date.now() / 1000 - p.t) / 3600)), pages: 1, arab_pages: 1, chk: p.chk || "", old: p.old, bad: p.bad, cc: "", shows: "", rank: 0, posts: [p], clips, hist: p.hist, state: p.state, was: p.was, checked: p.checked, t: p.t});
 const risers = () => rise.items.map(x => single(x, R[0]?.d.clips || []));
 const isOld = s => s.old?.sure === "yes";
 const title = s => mk(s).ar || s.ar || s.en || s.posts[0].text;
@@ -130,7 +131,7 @@ function pickList() {
 
 /* ---------- pieces ---------- */
 const road = s => { const w = Math.min(1, s.total / 1e6), by = {}; s.posts.forEach(p => by[p.platform] = (by[p.platform] || 0) + p.views); const sum = Object.values(by).reduce((a, b) => a + b, 0) || 1; return `<div class="road">${ORDER.filter(p => by[p]).map(p => `<i class="${p}" style="width:${by[p] / sum * w * 100}%"></i>`).join("")}</div>`; };
-const tag = s => s.ours ? ["ours", t("ours")] : isOld(s) ? ["old", t("oldClip")] : s.state === "up" ? ["up", t("up")] : s.state === "in" ? ["in", t("inn")] : s.state === "slow" ? ["slow", t("slow")] : s.chk ? ["", t("check")] : null;
+const tag = s => s.ours ? ["ours", t("ours")] : isOld(s) ? ["old", t("oldClip")] : s.bad ? ["old", t("check")] : s.state === "up" ? ["up", t("up")] : s.state === "in" ? ["in", t("inn")] : s.state === "slow" ? ["slow", t("slow")] : s.chk ? ["", t("check")] : null;
 const tagH = s => { const c = tag(s); return c ? `<span class="tag ${c[0]}">${c[1]}</span>` : ""; };
 const plats = s => ORDER.filter(p => s.posts.some(x => x.platform === p)).map(ic).join("");
 const img = (s, c = "") => { const u = pic(s.k); return u ? `<img ${c} loading="lazy" decoding="async" alt="" src="${u}">` : ""; };
@@ -145,7 +146,7 @@ const card = (s, i) => `<button class="card ${st(s)}" data-i="${i}"><span class=
 function head() {
   document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr"; document.documentElement.dataset.theme = LS.theme || "dark"; $("meta[name=theme-color]").content = LS.theme === "light" ? "#eef0f8" : "#0f1228"; document.body.classList.toggle("on", !!job);
   $("#run").textContent = job ? t("running") : t("run"); $("#when").textContent = R.length ? ago(R[0].d.at) : cfg.token ? t("never") : ""; $("#stop").textContent = t("stop");
-  const hot = rise.items.filter(x => (x.state === "up" || x.state === "in") && marks[x.k]?.status !== "skipped").length;
+  const hot = rise.items.filter(x => (x.state === "up" || x.state === "in") && !x.bad && marks[x.k]?.status !== "skipped").length;
   $("#nav").innerHTML = ["videos", "rising", "results", "settings"].map(k => `<button data-tab="${k}" aria-selected="${tab === k}">${li(L[k])}${t(k)}${k === "rising" && hot ? `<small>${hot}</small>` : ""}</button>`).join("");
   $("#prog").hidden = !job;
   if (job) { const m = (Date.now() - job.t0) / 60000, whole = {rising: 2, light: 11, full: 14}[job.kind] || 14; $("#prog i").style.width = Math.max(3, Math.min(96, m / whole * 100)) + "%"; $("#prog span").textContent = `${t(job.kind === "rising" ? "risingRun" : job.kind || "running")}, ${Math.floor(m)} ${t("min")}`; }
@@ -163,12 +164,32 @@ function rising() {
   $("#main").innerHTML = `<div class="pad"><p>${t("risingIntro")}</p><button class="btn" data-run="rising" ${job || !all.length ? "disabled" : ""}>${t("risingRun")}, $0.02</button>${rise.at ? `<span class="dim">${t("lastLook")} ${ago(rise.at)}</span>` : ""}</div>` +
     (all.length ? G.map(([k, l]) => l.length ? `<h2 class="band">${t(k)} <small>${l.length}</small></h2><div class="grid">${l.map(s => card(s, i++)).join("")}</div>` : "").join("") : `<div class="empty">${t("risingNone")}</div>`);
 }
+/* the tracked stories of a month, as on the Macs */
+const monthOf = s => new Date((s + 10800) * 1000).toISOString().slice(0, 7), monthName = m => new Intl.DateTimeFormat(loc(), {month: "long", year: "numeric"}).format(new Date(m + "-15"));
+const fate = w => !("had" in w) ? "early" : !w.had || !w.had.length ? "miss" : ["left", "more", "rising"].includes(w.had[1]) ? "low" : w.had[0] < w.t ? "first" : "after";
+const bare = x => x.replace(/\s*#\S+/g, "").trim(), ofMonth = () => (RES?.posts || []).filter(p => monthOf(p.t) === rm).sort((a, b) => b.v - a.v);
 function results() {
-  const B = R[0]?.d.board, W = (B?.wins || []).filter(w => w.counted), had = W.filter(w => w.had), pc = a => W.length ? Math.round(a.length / W.length * 100) + "%" : "–", top = Math.max(1, ...(B?.shapes || []).map(s => s[2]));
-  const s = w => !w.counted ? "early" : !w.had ? "miss" : ["left", "more", "rising"].includes(w.had[1]) ? "low" : w.had[0] < w.t ? "first" : "after";
-  $("#main").innerHTML = !B ? `<div class="empty">${t("none")}</div>` : `<div class="pad"><p>${t("resIntro")}</p><div class="tiles"><div><b>${pc(had)}</b><span>${t("had")}</span></div><div><b>${pc(had.filter(w => ["top", "arab", "world"].includes(w.had[1])))}</b><span>${t("dig")}</span></div><div><b>${pc(had.filter(w => w.had[0] < w.t))}</b><span>${t("first")}</span></div><div><b>${W.length}</b><span>${t("counted")} ${day(B.since)}</span></div></div>
-   ${B.shapes.length ? `<section class="box"><h2>${t("shapesT")}</h2><p class="dim">${t("shapesD")}</p><div class="bars">${B.shapes.map(([k, c, x]) => `<span>${t("shapes")[k] || esc(k)}</span><i class="${x >= 1 ? "y" : ""}" style="width:${x / top * 100}%"></i><span>${x}× <span class="dim">(${c})</span></span>`).join("")}</div></section>` : ""}
-   <section class="box"><h2>${t("winsT")} <small>${B.wins.length}</small></h2>${B.wins.map(w => `<a class="win" target="_blank" rel="noreferrer" href="${esc(http(w.url))}">${ic(w.platform)}<span dir="auto">${esc(w.text.slice(0, 110))}</span><b>${n(w.views)}</b><span class="s ${{first: "good", miss: "bad"}[s(w)] || ""}">${t("w_" + s(w))}, ${day(w.t)}</span></a>`).join("")}</section></div>`;
+  if (!RES?.posts?.length) return $("#main").innerHTML = `<div class="empty">${t("resNone")}</div>`;
+  const ms = [...new Set(RES.posts.map(p => monthOf(p.t)))].sort().reverse(); if (!ms.includes(rm)) rm = ms[0];
+  const P = ofMonth(), W = P.filter(p => p.v >= RES.win), asked = W.filter(p => "had" in p), l = rf === "wins" ? W : P, tile = (b, x) => `<div><b>${b}</b><span>${x}</span></div>`;
+  $("#main").innerHTML = `<div class="pad"><p>${t("resIntro")}</p><select id="rmonth" aria-label="${t("month1")}">${ms.map(m => `<option value="${m}" ${m === rm ? "selected" : ""}>${monthName(m)}</option>`).join("")}</select>
+   <div class="tiles">${tile(W.length, t("rWins"))}${tile(P.length, t("rPub"))}${tile(P.length ? Math.round(W.length / P.length * 100) + "%" : "-", t("rRate"))}${tile(asked.length ? `${asked.filter(p => p.had?.length).length} / ${asked.length}` : "-", t("rHad"))}</div><button class="btn" id="rshare">${t("report")}</button><span class="dim">${t("readAt")} ${ago(RES.at)}</span></div>
+   <div class="chips">${[["wins", W], ["all", P]].map(([k, x]) => `<button data-rf="${k}" aria-pressed="${rf === k}">${t("rf_" + k)} ${x.length}</button>`).join("")}</div>
+   <div class="pad"><section class="box">${l.map(p => `<a class="hit" target="_blank" rel="noreferrer" href="${esc(http(p.url))}">${p.c && rf === "wins" ? `<img alt="" data-cover="${esc(p.k)}">` : "<i></i>"}<span><strong dir="rtl">${esc(bare(p.x))}</strong><b class="${p.v >= RES.win ? "good" : ""}">${n(p.v)}</b> <small>${day(p.t)}, ${t("shapes")[p.s] || ""}${fate(p) === "early" ? "" : `<br><em class="${{first: "good", miss: "bad"}[fate(p)] || ""}">${t("w_" + fate(p))}</em>`}</small></span></a>`).join("") || `<div class="empty">${t("resNone1")}</div>`}</section></div>`;
+  covers();
+}
+async function covers() {                             /* one after the other, and kept on the phone */
+  for (const e of $$("[data-cover]")) {
+    const k = e.dataset.cover; if (!e.isConnected || !/^[0-9a-f]{16}$/.test(k)) continue;
+    let b = await get("cover:" + k); if (!b) try { b = await gh(`contents/covers/${k}.jpg?ref=app-data`, {raw: true}); b = b.slice(0, b.size, "image/jpeg"); await put("cover:" + k, b); } catch { continue; }
+    const u = URL.createObjectURL(b); e.onload = () => URL.revokeObjectURL(u); e.src = u;
+  }
+}
+async function shareReport() {
+  const c = x => `"${String(x).replace(/^[=+@-]/, "'$&").replace(/"/g, '""')}"`, rows = [[t("story"), t("date"), t("views"), t("kind"), "Pulse", "URL"], ...ofMonth().map(p => [bare(p.x), new Date((p.t + 10800) * 1000).toISOString().slice(0, 10), p.v, t("shapes")[p.s] || p.s, t("w_" + fate(p)), p.url])];
+  const f = new File(["\ufeff" + rows.map(r => r.map(c).join(",")).join("\r\n")], `Pulse_${rm}.csv`, {type: "text/csv"});
+  if (navigator.canShare?.({files: [f]})) { try { await navigator.share({files: [f]}); return; } catch (e) { if (e.name === "AbortError") return; } }
+  const a = document.createElement("a"), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 20000);
 }
 function settings() {
   const d = R[0]?.d, c = d?.cost;
@@ -279,6 +300,8 @@ document.addEventListener("click", async e => {
   if (d.i) return openFeed(+d.i);
   if (d.tab) { tab = d.tab; scrollTo(0, 0); return draw(); }
   if (d.sec) { F.sec = d.sec; scrollTo(0, 0); return videos(); }
+  if (d.rf) { rf = d.rf; const y = scrollY; results(); return scrollTo(0, y); }
+  if (b.id === "rshare") return shareReport();
   if (d.run) { if (!$("#sheet").hidden) history.back(); return start(d.run); }
   if (b.id === "run") return job ? toast(t("busy")) : cfg.token ? runSheet() : (tab = "settings", draw());
   if (b.id === "tune") return tuneSheet();
@@ -286,10 +309,10 @@ document.addEventListener("click", async e => {
   if (b.id === "stop") return sheet(`<h2>${t("stopQ")}</h2><button class="btn stop" id="stopyes">${t("stopYes")}</button><button class="btn" data-back>${t("keepOn")}</button>`);
   if (b.id === "stopyes") { history.back(); try { if (job?.id) await gh(`actions/runs/${job.id}/cancel`, {method: "POST"}); toast(t("stopped")); } catch (x) { toast(why(x), 4000); } return; }
   if (b.id === "sharepicks") { const l = [...stories(), ...risers(), ...leftOut()].filter((s, i, a) => st(s) === "picked" && a.findIndex(x => x.k === s.k) === i); return l.length ? share(l.map(s => `${title(s)}\n${s.posts[0].url}`).join("\n\n")) : toast(t("noPicks")); }
-  if (b.id === "clear") { for (const k of await keys()) await del(k); R = []; rise = {items: []}; toast(t("cleared")); return draw(); }
+  if (b.id === "clear") { for (const k of await keys()) await del(k); R = []; RES = null; rise = {items: []}; toast(t("cleared")); return draw(); }
 });
 document.addEventListener("submit", async e => { e.preventDefault(); const f = new FormData(e.target), m = String(f.get("repo")).trim().replace(/^https:\/\/github\.com\//, "").match(/^([\w.-]+)\/([\w.-]+)$/); if (!m) return toast(t("e404")); LS.gh_owner = m[1]; LS.gh_repo = m[2]; const k = String(f.get("token")).trim(); if (k) LS.gh_token = k; toast(t("saved")); tab = "videos"; draw(); await sync(true); look(); });
-document.addEventListener("change", e => { const x = e.target; if (x.id === "lang") { lang = LS.lang = x.value; draw(); } if (x.id === "theme") { LS.theme = x.value; draw(); } if (x.id === "auto") LS.auto = x.checked ? "yes" : "no"; if (x.id === "mail") LS.mail = x.checked ? "yes" : "no"; if (x.id === "sort") { F.sort = x.value; videos(); } if (x.dataset.f) { F[x.dataset.f] = x.checked; videos(); } });
+document.addEventListener("change", e => { const x = e.target; if (x.id === "rmonth") { rm = x.value; results(); } if (x.id === "lang") { lang = LS.lang = x.value; draw(); } if (x.id === "theme") { LS.theme = x.value; draw(); } if (x.id === "auto") LS.auto = x.checked ? "yes" : "no"; if (x.id === "mail") LS.mail = x.checked ? "yes" : "no"; if (x.id === "sort") { F.sort = x.value; videos(); } if (x.dataset.f) { F[x.dataset.f] = x.checked; videos(); } });
 document.addEventListener("input", e => { if (e.target.id === "q") { F.q = e.target.value.trim(); videos(); } });
 addEventListener("popstate", () => { if (!$("#sheet").hidden) { document.activeElement?.blur(); hideSheet(); } else if (!$("#feed").hidden) closeFeed(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) { $$("#feed video").forEach(v => v.pause()); clearTimeout(watch.t); if (dirty) syncMarks().catch(() => {}); } else { $("#feed video")?.play().catch(() => {}); if (Date.now() - asked > 60000) sync(); look(); } });
