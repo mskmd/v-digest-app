@@ -12,7 +12,7 @@ const ICON = {instagram: "M7 2h10a5 5 0 015 5v10a5 5 0 01-5 5H7a5 5 0 01-5-5V7a5
  facebook: "M22 12a10 10 0 10-11.600 9.900v-7H7.900V12h2.500V9.800c0-2.500 1.500-3.900 3.800-3.900 1.100 0 2.200.2 2.200.2v2.500h-1.300c-1.200 0-1.600.8-1.600 1.600V12h2.800l-.4 2.900h-2.300v7A10 10 0 0022 12z",
  x: "M17.700 3h3.100l-6.700 7.700L22 21h-6.200l-4.800-6.300L5.400 21H2.300l7.200-8.200L2 3h6.300l4.400 5.800L17.700 3zm-1.100 16.200h1.700L7.500 4.700H5.600l11 14.500z"};
 const ic = p => `<svg class="p ${p}" viewBox="0 0 24 24" role="img" aria-label="${NAME[p]}"><path d="${ICON[p]}"/></svg>`, li = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const L = {videos: "M4 4h7v16H4zM15 4h5v7h-5zM15 15h5v5h-5z", rising: "M3 17l6-6 4 4 8-9M15 6h6v6", results: "M4 20V11M10 20V4M16 20v-7M21 20H2", settings: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4", pick: "M5 12.500l4.500 4.500L19 7", skip: "M6 6l12 12M18 6L6 18", share: "M12 15V3M8 7l4-4 4 4M5 12v8h14v-8", copy: "M9 9h11v11H9zM5 15H4V4h11v1", open: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6", details: "M12 11v6M12 7.500v.1M12 3a9 9 0 100 18 9 9 0 000-18z", tune: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4", mute: "M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6", loud: "M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 010 6M19.500 6.500a8 8 0 010 11"};
+const L = {videos: "M4 4h7v16H4zM15 4h5v7h-5zM15 15h5v5h-5z", rising: "M3 17l6-6 4 4 8-9M15 6h6v6", results: "M4 20v-7M9.300 20V4.500M14.700 20v-9.500M20 20V8", settings: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4", pick: "M6 4.500h12v16l-6-4.500-6 4.500z", skip: "M6 6l12 12M18 6L6 18", share: "M12 15V3M8 7l4-4 4 4M5 12v8h14v-8", copy: "M9 9h11v11H9zM5 15H4V4h11v1", open: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6", details: "M12 11v6M12 7.500v.1M12 3a9 9 0 100 18 9 9 0 000-18z", tune: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4", mute: "M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6", loud: "M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 010 6M19.500 6.500a8 8 0 010 11"};
 const n = v => v >= 1e6 ? (v / 1e6).toFixed(v >= 1e8 ? 0 : 1) + "M" : v >= 1e3 ? Math.round(v / 1e3) + "K" : String(v || 0);
 const flag = c => /^[A-Z]{2}$/.test(c || "") ? String.fromCodePoint(...[...c].map(x => 127397 + x.charCodeAt())) : "";
 const loc = () => lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB";
@@ -130,11 +130,12 @@ function line(x) {
   const pts = [[x.t, 0], ...x.hist], end = Math.max(pts.at(-1)[0], x.t + 86400), X = a => 4 + (a - x.t) / (end - x.t) * 192, Y = v => 44 - Math.min(1, v / 1e6) * 38;
   return `<svg class="line ${x.posts[0].platform}" viewBox="0 0 200 48" aria-hidden="true"><path class="goal" d="M0 6H200"/><path d="M${pts.map(p => `${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join("L")}"/>${pts.slice(1).map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3"/>`).join("")}</svg>`;
 }
+const hero = s => `<button class="hero ${st(s)}" data-i="0">${img(s)}<span class="top"><span class="tag glass">${t("best")}</span>${tagH(s)}</span><span class="say"><strong dir="auto">${esc(title(s))}</strong><span class="st"><b>${n(s.total)}</b> ${n(s.speed)}${t("perH")}<span class="plats">${plats(s)}</span></span>${road(s)}</span></button>`;
 const card = (s, i) => `<button class="card ${st(s)}" data-i="${i}"><span class="pic">${img(s)}${s.rank ? `<span class="pos">${i + 1}</span>` : ""}${tagH(s)}<span class="num"><b>${n(s.total)}</b><span>${n(s.speed)}${t("perH")}</span></span><span class="plats">${plats(s)}</span></span>${s.hist ? "" : road(s)}<span class="cap">${s.hist ? line(s) : ""}<strong dir="auto">${esc(title(s))}</strong><span class="meta">${flag(s.cc)} ${Math.round(s.age)} ${t("h")}, ${s.hist && s.checked ? `${t("before")} ${n(s.was)}${t("perH")}` : `${s.pages} ${s.pages > 1 ? t("pages") : t("page")}`}${s.arab_pages ? "" : `<br><em>${t("notArab")}</em>`}</span></span></button>`;
 
 /* ---------- screens ---------- */
 function head() {
-  document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr"; document.body.classList.toggle("on", !!job);
+  document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr"; document.documentElement.dataset.theme = LS.theme || "dark"; $("meta[name=theme-color]").content = LS.theme === "light" ? "#eef0f8" : "#0f1228"; document.body.classList.toggle("on", !!job);
   $("#run").textContent = job ? t("running") : t("run"); $("#when").textContent = R.length ? ago(R[0].d.at) : cfg.token ? t("never") : ""; $("#stop").textContent = t("stop");
   const hot = rise.items.filter(x => (x.state === "up" || x.state === "in") && marks[x.k]?.status !== "skipped").length;
   $("#nav").innerHTML = ["videos", "rising", "results", "settings"].map(k => `<button data-tab="${k}" aria-selected="${tab === k}">${li(L[k])}${t(k)}${k === "rising" && hot ? `<small>${hot}</small>` : ""}</button>`).join("");
@@ -146,7 +147,7 @@ function videos() {
   const set = F.q || F.fresh || F.notours || F.clean || F.sort !== "rank", keep = $(".chips")?.scrollLeft || 0;
   feed = pickList();
   $("#main").innerHTML = `<div class="chips"><button class="tune ${set ? "set" : ""}" id="tune" aria-label="${t("search")}">${li(L.tune)}</button>${["all", "top", "arab", "world", "more", "picked", "left"].map(k => `<button data-sec="${k}" aria-pressed="${F.sec === k}">${t(k)}</button>`).join("")}</div>` +
-    (feed.length ? `<div class="grid">${feed.map(card).join("")}</div>` : `<div class="empty">${R.length ? (F.sec === "picked" ? t("noPicks") : t("nothing")) : t("none")}${set ? `<button id="reset">${t("reset")}</button>` : ""}</div>`);
+    (feed.length ? (F.sec === "all" && !F.q && F.sort === "rank" && feed.length > 4 ? hero(feed[0]) + `<div class="grid">${feed.map((s, i) => i ? card(s, i) : "").join("")}</div>` : `<div class="grid">${feed.map(card).join("")}</div>`) : `<div class="empty">${R.length ? (F.sec === "picked" ? t("noPicks") : t("nothing")) : t("none")}${set ? `<button id="reset">${t("reset")}</button>` : ""}</div>`);
   $(".chips").scrollLeft = keep;
 }
 function rising() {
@@ -157,19 +158,19 @@ function rising() {
 function results() {
   const B = R[0]?.d.board, W = (B?.wins || []).filter(w => w.counted), had = W.filter(w => w.had), pc = a => W.length ? Math.round(a.length / W.length * 100) + "%" : "–", top = Math.max(1, ...(B?.shapes || []).map(s => s[2]));
   const s = w => !w.counted ? "early" : !w.had ? "miss" : ["left", "more", "rising"].includes(w.had[1]) ? "low" : w.had[0] < w.t ? "first" : "after";
-  $("#main").innerHTML = !B ? `<div class="empty">${t("none")}</div>` : `<div class="pad"><p>${t("resIntro")}</p><div class="facts"><div><b>${pc(had)}</b><span>${t("had")}</span></div><div><b>${pc(had.filter(w => ["top", "arab", "world"].includes(w.had[1])))}</b><span>${t("dig")}</span></div><div><b>${pc(had.filter(w => w.had[0] < w.t))}</b><span>${t("first")}</span></div><div><b>${W.length}</b><span>${t("counted")} ${day(B.since)}</span></div></div>
-   ${B.shapes.length ? `<h2>${t("shapesT")}</h2><p class="dim">${t("shapesD")}</p><div class="bars">${B.shapes.map(([k, c, x]) => `<span>${t("shapes")[k] || esc(k)}</span><i class="${x >= 1 ? "y" : ""}" style="width:${x / top * 100}%"></i><span>${x}× <span class="dim">(${c})</span></span>`).join("")}</div>` : ""}
-   <h2>${t("winsT")} <small>${B.wins.length}</small></h2>${B.wins.map(w => `<a class="win" target="_blank" rel="noreferrer" href="${esc(http(w.url))}">${ic(w.platform)}<span dir="auto">${esc(w.text.slice(0, 110))}</span><b>${n(w.views)}</b><span class="s ${{first: "good", miss: "bad"}[s(w)] || ""}">${t("w_" + s(w))}, ${day(w.t)}</span></a>`).join("")}</div>`;
+  $("#main").innerHTML = !B ? `<div class="empty">${t("none")}</div>` : `<div class="pad"><p>${t("resIntro")}</p><div class="tiles"><div><b>${pc(had)}</b><span>${t("had")}</span></div><div><b>${pc(had.filter(w => ["top", "arab", "world"].includes(w.had[1])))}</b><span>${t("dig")}</span></div><div><b>${pc(had.filter(w => w.had[0] < w.t))}</b><span>${t("first")}</span></div><div><b>${W.length}</b><span>${t("counted")} ${day(B.since)}</span></div></div>
+   ${B.shapes.length ? `<section class="box"><h2>${t("shapesT")}</h2><p class="dim">${t("shapesD")}</p><div class="bars">${B.shapes.map(([k, c, x]) => `<span>${t("shapes")[k] || esc(k)}</span><i class="${x >= 1 ? "y" : ""}" style="width:${x / top * 100}%"></i><span>${x}× <span class="dim">(${c})</span></span>`).join("")}</div></section>` : ""}
+   <section class="box"><h2>${t("winsT")} <small>${B.wins.length}</small></h2>${B.wins.map(w => `<a class="win" target="_blank" rel="noreferrer" href="${esc(http(w.url))}">${ic(w.platform)}<span dir="auto">${esc(w.text.slice(0, 110))}</span><b>${n(w.views)}</b><span class="s ${{first: "good", miss: "bad"}[s(w)] || ""}">${t("w_" + s(w))}, ${day(w.t)}</span></a>`).join("")}</section></div>`;
 }
 function settings() {
   const d = R[0]?.d, c = d?.cost;
   $("#main").innerHTML = `<form class="pad" id="conf">${cfg.token ? "" : `<h2>${t("setupT")}</h2>`}
    <label class="f">${t("repo")}<input name="repo" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="owner/repository" value="${esc(cfg.owner ? cfg.owner + "/" + cfg.repo : "")}" required></label>
    <label class="f">${t("token")}<small>${t("tokenD")}</small><input name="token" type="password" dir="ltr" autocomplete="off" placeholder="${cfg.token ? t("tokenNew") : "github_pat_..."}" ${cfg.token ? "" : "required"}></label><button class="btn go">${t("save")}</button>
-   <label class="f">${t("lang")}<select id="lang"><option value="en">English</option><option value="ar" ${lang === "ar" ? "selected" : ""}>العربية</option></select></label>
+   <label class="f">${t("lang")}<select id="lang"><option value="en">English</option><option value="ar" ${lang === "ar" ? "selected" : ""}>العربية</option></select></label><label class="f">${t("theme")}<select id="theme"><option value="dark">${t("dark")}</option><option value="light" ${LS.theme === "light" ? "selected" : ""}>${t("lightT")}</option></select></label>
    <label class="k"><span>${t("auto")}<small>${t("autoD")}</small></span><input type="checkbox" id="auto" ${cfg.auto ? "checked" : ""}></label>
    <button type="button" class="btn" id="sharepicks">${t("sharePicks")}</button><button type="button" class="btn" id="clear">${t("clear")}</button>
-   ${c ? `<h2></h2><div class="facts"><div><b>$${(c.apify + c.claude).toFixed(2)}</b><span>${t("lastCost")}</span></div>${c.credit != null ? `<div><b>$${c.credit.toFixed(2)}</b><span>${t("credit")}</span></div>` : ""}</div>` : ""}</form>`;
+   ${c ? `<div class="tiles"><div><b>$${(c.apify + c.claude).toFixed(2)}</b><span>${t("lastCost")}</span></div>${c.credit != null ? `<div><b>$${c.credit.toFixed(2)}</b><span>${t("credit")}</span></div>` : ""}</div>` : ""}</form>`;
 }
 
 /* ---------- the feed ---------- */
@@ -182,7 +183,7 @@ function openFeed(i) {
   $$(".shot", f)[i]?.scrollIntoView({behavior: "instant"});
   eye?.disconnect(); eye = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) enter(+e.target.dataset.i); }), {root: f, threshold: .6}); $$(".shot", f).forEach(x => eye.observe(x));
 }
-function closeFeed() { eye?.disconnect(); $("#feed").hidden = true; $("#feed").innerHTML = ""; document.body.style.overflow = ""; const i = here; here = -1; const y = scrollY; draw(); scrollTo(0, y); $$(".card")[i]?.scrollIntoView({block: "nearest"}); }
+function closeFeed() { eye?.disconnect(); $("#feed").hidden = true; $("#feed").innerHTML = ""; document.body.style.overflow = ""; const i = here; here = -1; const y = scrollY; draw(); scrollTo(0, y); $(`#main [data-i="${i}"]`)?.scrollIntoView({block: "nearest"}); }
 const clips = new Map();
 function clip(k) {                                   /* the preview file, kept for the last 14 videos */
   if (!clips.has(k)) { clips.set(k, gh(`contents/clips/${k}.mp4?ref=app-data`, {raw: true}).then(b => URL.createObjectURL(b.slice(0, b.size, "video/mp4"))).catch(e => { clips.delete(k); throw e; }));
@@ -280,7 +281,7 @@ document.addEventListener("click", async e => {
   if (b.id === "clear") { for (const k of await keys()) await del(k); R = []; rise = {items: []}; toast(t("cleared")); return draw(); }
 });
 document.addEventListener("submit", async e => { e.preventDefault(); const f = new FormData(e.target), m = String(f.get("repo")).trim().replace(/^https:\/\/github\.com\//, "").match(/^([\w.-]+)\/([\w.-]+)$/); if (!m) return toast(t("e404")); LS.gh_owner = m[1]; LS.gh_repo = m[2]; const k = String(f.get("token")).trim(); if (k) LS.gh_token = k; toast(t("saved")); tab = "videos"; draw(); await sync(true); look(); });
-document.addEventListener("change", e => { const x = e.target; if (x.id === "lang") { lang = LS.lang = x.value; draw(); } if (x.id === "auto") LS.auto = x.checked ? "yes" : "no"; if (x.id === "mail") LS.mail = x.checked ? "yes" : "no"; if (x.id === "sort") { F.sort = x.value; videos(); } if (x.dataset.f) { F[x.dataset.f] = x.checked; videos(); } });
+document.addEventListener("change", e => { const x = e.target; if (x.id === "lang") { lang = LS.lang = x.value; draw(); } if (x.id === "theme") { LS.theme = x.value; draw(); } if (x.id === "auto") LS.auto = x.checked ? "yes" : "no"; if (x.id === "mail") LS.mail = x.checked ? "yes" : "no"; if (x.id === "sort") { F.sort = x.value; videos(); } if (x.dataset.f) { F[x.dataset.f] = x.checked; videos(); } });
 document.addEventListener("input", e => { if (e.target.id === "q") { F.q = e.target.value.trim(); videos(); } });
 addEventListener("popstate", () => { if (!$("#sheet").hidden) { document.activeElement?.blur(); hideSheet(); } else if (!$("#feed").hidden) closeFeed(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) { $$("#feed video").forEach(v => v.pause()); clearTimeout(watch.t); if (dirty) syncMarks().catch(() => {}); } else { $("#feed video")?.play().catch(() => {}); if (Date.now() - asked > 60000) sync(); look(); } });
