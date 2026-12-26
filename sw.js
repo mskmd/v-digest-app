@@ -1,8 +1,11 @@
-// Minimal service worker — required by Chrome to show the "Install app" prompt.
-// Deliberately does NOT cache API responses (digest data must always be fresh),
-// just passes requests straight through.
-self.addEventListener('install', (e) => self.skipWaiting());
-self.addEventListener('activate', (e) => self.clients.claim());
-self.addEventListener('fetch', (e) => {
-  e.respondWith(fetch(e.request));
+// Keeps the app itself on the phone, so it opens without a connection. The newest version is always tried first.
+// Calls to GitHub are never touched or stored here.
+const SHELL = "pulse-1", FILES = ["./index.html", "./style.css", "./words.js", "./app.js", "./manifest.json", "./icon-192.png"];
+self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES))); });
+self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== SHELL).map(x => caches.delete(x)))).then(() => self.clients.claim())));
+self.addEventListener("fetch", e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== "GET" || u.origin !== location.origin) return;
+  e.respondWith(fetch(e.request, {cache: "no-cache"}).then(r => { if (r.ok) { const c = r.clone(); caches.open(SHELL).then(x => x.put(u.origin + u.pathname, c)); } return r; })
+    .catch(async () => await caches.match(u.origin + u.pathname) || await caches.match("./index.html")));
 });
