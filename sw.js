@@ -1,6 +1,6 @@
 // Keeps the app itself on the phone, so it opens without a connection. The newest version is always tried first.
 // Calls to GitHub are never touched or stored here.
-const SHELL = "pulse-7", FILES = ["./index.html", "./style.css", "./fonts.css", ...["400", "500", "600", "700"].flatMap(w => [`./plex-${w}.woff2`, `./plex-ar-${w}.woff2`]), "./words.js", "./app.js", "./manifest.json", "./pulse-192.png"];
+const SHELL = "pulse-8", FILES = ["./index.html", "./style.css", "./fonts.css", ...["400", "500", "600", "700"].flatMap(w => [`./plex-${w}.woff2`, `./plex-ar-${w}.woff2`]), "./words.js", "./app.js", "./manifest.json", "./pulse-192.png"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES))); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== SHELL).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
