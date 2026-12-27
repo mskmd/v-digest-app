@@ -168,13 +168,16 @@ function rising() {
 const monthOf = s => new Date((s + 10800) * 1000).toISOString().slice(0, 7), monthName = m => new Intl.DateTimeFormat(loc(), {month: "long", year: "numeric"}).format(new Date(m + "-15"));
 const fate = w => !("had" in w) ? "early" : !w.had || !w.had.length ? "miss" : ["left", "more", "rising"].includes(w.had[1]) ? "low" : w.had[0] < w.t ? "first" : "after";
 const bare = x => x.replace(/\s*#\S+/g, "").trim(), ofMonth = () => (RES?.posts || []).filter(p => monthOf(p.t) === rm).sort((a, b) => b.v - a.v);
+let rs = "views";
+const RSORT = {views: (a, b) => b.v - a.v, least: (a, b) => a.v - b.v, newest: (a, b) => b.t - a.t, oldest: (a, b) => a.t - b.t, kind: (a, b) => (t("shapes")[a.s] || "").localeCompare(t("shapes")[b.s] || "", lang) || b.v - a.v,
+  missed: (a, b) => ["miss", "low", "after", "first", "early"].indexOf(fate(a)) - ["miss", "low", "after", "first", "early"].indexOf(fate(b)) || b.v - a.v};
 function results() {
   if (!RES?.posts?.length) return $("#main").innerHTML = `<div class="empty">${t("resNone")}</div>`;
   const ms = [...new Set(RES.posts.map(p => monthOf(p.t)))].sort().reverse(); if (!ms.includes(rm)) rm = ms[0];
-  const P = ofMonth(), W = P.filter(p => p.v >= RES.win), asked = W.filter(p => "had" in p), l = rf === "wins" ? W : P, tile = (b, x) => `<div><b>${b}</b><span>${x}</span></div>`;
+  const P = ofMonth(), W = P.filter(p => p.v >= RES.win), asked = W.filter(p => "had" in p), l = [...(rf === "wins" ? W : P)].sort(RSORT[rs]), tile = (b, x) => `<div><b>${b}</b><span>${x}</span></div>`;
   $("#main").innerHTML = `<div class="pad"><p>${t("resIntro")}</p><select id="rmonth" aria-label="${t("month1")}">${ms.map(m => `<option value="${m}" ${m === rm ? "selected" : ""}>${monthName(m)}</option>`).join("")}</select>
    <div class="tiles">${tile(W.length, t("rWins"))}${tile(P.length, t("rPub"))}${tile(P.length ? Math.round(W.length / P.length * 100) + "%" : "-", t("rRate"))}${tile(asked.length ? `${asked.filter(p => p.had?.length).length} / ${asked.length}` : "-", t("rHad"))}</div><button class="btn" id="rshare">${t("report")}</button><span class="dim">${t("readAt")} ${ago(RES.at)}</span></div>
-   <div class="chips">${[["wins", W], ["all", P]].map(([k, x]) => `<button data-rf="${k}" aria-pressed="${rf === k}">${t("rf_" + k)} ${x.length}</button>`).join("")}</div>
+   <div class="chips">${[["wins", W], ["all", P]].map(([k, x]) => `<button data-rf="${k}" aria-pressed="${rf === k}">${t("rf_" + k)} ${x.length}</button>`).join("")}<select id="rsort" aria-label="${t("s_sort")}">${Object.keys(RSORT).map(k => `<option value="${k}" ${k === rs ? "selected" : ""}>${t("s_" + k)}</option>`).join("")}</select></div>
    <div class="pad"><section class="box">${l.map(p => `<a class="hit" target="_blank" rel="noreferrer" href="${esc(http(p.url))}">${p.c && rf === "wins" ? `<img alt="" data-cover="${esc(p.k)}">` : "<i></i>"}<span><strong dir="rtl">${esc(bare(p.x))}</strong><b class="${p.v >= RES.win ? "good" : ""}">${n(p.v)}</b> <small>${day(p.t)}, ${t("shapes")[p.s] || ""}${fate(p) === "early" ? "" : `<br><em class="${{first: "good", miss: "bad"}[fate(p)] || ""}">${t("w_" + fate(p))}</em>`}</small></span></a>`).join("") || `<div class="empty">${t("resNone1")}</div>`}</section></div>`;
   covers();
 }
@@ -312,7 +315,7 @@ document.addEventListener("click", async e => {
   if (b.id === "clear") { for (const k of await keys()) await del(k); R = []; RES = null; rise = {items: []}; toast(t("cleared")); return draw(); }
 });
 document.addEventListener("submit", async e => { e.preventDefault(); const f = new FormData(e.target), m = String(f.get("repo")).trim().replace(/^https:\/\/github\.com\//, "").match(/^([\w.-]+)\/([\w.-]+)$/); if (!m) return toast(t("e404")); LS.gh_owner = m[1]; LS.gh_repo = m[2]; const k = String(f.get("token")).trim(); if (k) LS.gh_token = k; toast(t("saved")); tab = "videos"; draw(); await sync(true); look(); });
-document.addEventListener("change", e => { const x = e.target; if (x.id === "rmonth") { rm = x.value; results(); } if (x.id === "lang") { lang = LS.lang = x.value; draw(); } if (x.id === "theme") { LS.theme = x.value; draw(); } if (x.id === "auto") LS.auto = x.checked ? "yes" : "no"; if (x.id === "mail") LS.mail = x.checked ? "yes" : "no"; if (x.id === "sort") { F.sort = x.value; videos(); } if (x.dataset.f) { F[x.dataset.f] = x.checked; videos(); } });
+document.addEventListener("change", e => { const x = e.target; if (x.id === "rsort") { rs = x.value; const y = scrollY; results(); scrollTo(0, y); } if (x.id === "rmonth") { rm = x.value; results(); } if (x.id === "lang") { lang = LS.lang = x.value; draw(); } if (x.id === "theme") { LS.theme = x.value; draw(); } if (x.id === "auto") LS.auto = x.checked ? "yes" : "no"; if (x.id === "mail") LS.mail = x.checked ? "yes" : "no"; if (x.id === "sort") { F.sort = x.value; videos(); } if (x.dataset.f) { F[x.dataset.f] = x.checked; videos(); } });
 document.addEventListener("input", e => { if (e.target.id === "q") { F.q = e.target.value.trim(); videos(); } });
 addEventListener("popstate", () => { if (!$("#sheet").hidden) { document.activeElement?.blur(); hideSheet(); } else if (!$("#feed").hidden) closeFeed(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) { $$("#feed video").forEach(v => v.pause()); clearTimeout(watch.t); if (dirty) syncMarks().catch(() => {}); } else { $("#feed video")?.play().catch(() => {}); if (Date.now() - asked > 60000) sync(); look(); } });
