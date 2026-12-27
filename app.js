@@ -15,7 +15,7 @@ const ic = p => `<svg class="p ${p}" viewBox="0 0 24 24" role="img" aria-label="
 const L = {videos: "M4 4h7v16H4zM15 4h5v7h-5zM15 15h5v5h-5z", rising: "M3 17l6-6 4 4 8-9M15 6h6v6", results: "M4 20v-7M9.300 20V4.500M14.700 20v-9.500M20 20V8", settings: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4", pick: "M6 4.500h12v16l-6-4.500-6 4.500z", skip: "M6 6l12 12M18 6L6 18", share: "M12 15V3M8 7l4-4 4 4M5 12v8h14v-8", copy: "M9 9h11v11H9zM5 15H4V4h11v1", open: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6", details: "M12 11v6M12 7.500v.1M12 3a9 9 0 100 18 9 9 0 000-18z", tune: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4", mute: "M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6", loud: "M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 010 6M19.500 6.500a8 8 0 010 11"};
 const n = v => v >= 1e6 ? (v / 1e6).toFixed(v >= 1e8 ? 0 : 1) + "M" : v >= 1e3 ? Math.round(v / 1e3) + "K" : String(v || 0);
 const flag = c => /^[A-Z]{2}$/.test(c || "") ? String.fromCodePoint(...[...c].map(x => 127397 + x.charCodeAt())) : "";
-const loc = () => lang === "ar" ? "ar-EG-u-nu-latn" : "en-GB";
+const loc = () => ({ar: "ar-EG-u-nu-latn", fr: "fr", es: "es"}[lang] || "en-GB"), tx = (s, k) => s.tr?.[lang]?.[k] || s[k] || "";
 const ago = s => { const h = (Date.now() / 1000 - s) / 3600; return new Intl.RelativeTimeFormat(loc(), {numeric: "auto", style: "short"}).format(...(h < 1 ? [-Math.round(h * 60), "minute"] : h < 48 ? [-Math.round(h), "hour"] : [-Math.round(h / 24), "day"])); };
 const day = s => new Intl.DateTimeFormat(loc(), {weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}).format(s * 1000);
 function toast(m, ms = 2300) { const e = $("#toast"); e.textContent = m; e.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("show"), ms); }
@@ -71,6 +71,10 @@ async function sync(loud) {
     for (const k of have) if (k.startsWith("run:") && !want.some(r => k === "run:" + r.at)) await del(k);
     if ((idx.rising || 0) !== rise.at) { rise = JSON.parse(await (await gh("contents/rising.json?ref=app-data", {raw: true})).text()); await put("rising", rise); fresh = true; }
     if ((idx.results || 0) > (RES?.stamp || 0)) { RES = {...JSON.parse(await (await gh("contents/results.json?ref=app-data", {raw: true})).text()), stamp: idx.results}; await put("results", RES); fresh = true; }
+    try {                                                            /* the hourly reading of a Mac, if there is one */
+      const L = JSON.parse(await (await gh("contents/live_results.json?ref=app-marks", {raw: true})).text());
+      if (RES && L.at > (RES.live || 0)) { const by = Object.fromEntries(RES.posts.map(p => [p.k, p])); for (const p of L.posts) by[p.k] = by[p.k] ? {...by[p.k], v: Math.max(by[p.k].v, p.v), seen: Math.max(by[p.k].seen || 0, p.seen || 0)} : p; RES = {...RES, posts: Object.values(by), live: L.at, at: Math.max(RES.at, L.at)}; await put("results", RES); fresh = true; }
+    } catch {}
     await syncMarks(); if (fresh || !R.length) await load();
     if ($("#feed").hidden) draw(); else head();
   } catch (e) { if (e.code === 1) tab = "settings"; else if (loud || e.code) toast(why(e), 4200); if (!R.length) draw(); }
@@ -117,7 +121,7 @@ function stories() {
   return out.sort((a, b) => b.rank - a.rank);
 }
 const leftOut = () => { const seen = new Set(stories().flatMap(s => s.posts.map(p => p.k))); return R.flatMap(r => r.d.left.map(p => single(p, r.d.clips))).filter(s => !seen.has(s.k) && seen.add(s.k)); };
-const single = (p, clips) => ({k: p.k, ar: p.ar || "", en: p.en, sec: "left", score: p.score, total: p.views, age: Math.max(0, (Date.now() / 1000 - p.t) / 3600), speed: p.speed ?? Math.round(p.views / Math.max(1, (Date.now() / 1000 - p.t) / 3600)), pages: 1, arab_pages: 1, chk: p.chk || "", old: p.old, bad: p.bad, cc: "", shows: "", rank: 0, posts: [p], clips, hist: p.hist, state: p.state, was: p.was, checked: p.checked, t: p.t});
+const single = (p, clips) => ({k: p.k, tr: p.tr, ar: p.ar || "", en: p.en, sec: "left", score: p.score, total: p.views, age: Math.max(0, (Date.now() / 1000 - p.t) / 3600), speed: p.speed ?? Math.round(p.views / Math.max(1, (Date.now() / 1000 - p.t) / 3600)), pages: 1, arab_pages: 1, chk: p.chk || "", old: p.old, bad: p.bad, cc: "", shows: "", rank: 0, posts: [p], clips, hist: p.hist, state: p.state, was: p.was, checked: p.checked, t: p.t});
 const risers = () => rise.items.map(x => single(x, R[0]?.d.clips || []));
 /* how old the video itself is: the moment it was first seen online, not the moment of this post */
 const span = s => { const h = Math.max(0, s / 3600), [v, u] = h < 1 ? [Math.round(h * 60), "minute"] : h < 48 ? [Math.round(h), "hour"] : h < 24 * 60 ? [Math.round(h / 24), "day"] : h < 24 * 700 ? [Math.round(h / 730), "month"] : [Math.round(h / 8766), "year"]; return new Intl.NumberFormat(loc(), {style: "unit", unit: u, unitDisplay: "long"}).format(v); };
@@ -203,7 +207,7 @@ function settings() {
   $("#main").innerHTML = `<form class="pad" id="conf">${cfg.token ? "" : `<h2>${t("setupT")}</h2>`}
    <label class="f">${t("repo")}<input name="repo" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="owner/repository" value="${esc(cfg.owner ? cfg.owner + "/" + cfg.repo : "")}" required></label>
    <label class="f">${t("token")}<small>${t("tokenD")}</small><input name="token" type="password" dir="ltr" autocomplete="off" placeholder="${cfg.token ? t("tokenNew") : "github_pat_..."}" ${cfg.token ? "" : "required"}></label><button class="btn go">${t("save")}</button>
-   <label class="f">${t("lang")}<select id="lang"><option value="en">English</option><option value="ar" ${lang === "ar" ? "selected" : ""}>العربية</option></select></label><label class="f">${t("theme")}<select id="theme"><option value="dark">${t("dark")}</option><option value="light" ${LS.theme === "light" ? "selected" : ""}>${t("lightT")}</option></select></label>
+   <label class="f">${t("lang")}<select id="lang">${Object.entries({en: "English", ar: "العربية", fr: "Français", es: "Español"}).map(([k, v]) => `<option value="${k}" ${lang === k ? "selected" : ""}>${v}</option>`).join("")}</select></label><label class="f">${t("theme")}<select id="theme"><option value="dark">${t("dark")}</option><option value="light" ${LS.theme === "light" ? "selected" : ""}>${t("lightT")}</option></select></label>
    <label class="k"><span>${t("auto")}<small>${t("autoD")}</small></span><input type="checkbox" id="auto" ${cfg.auto ? "checked" : ""}></label>
    <button type="button" class="btn" id="sharepicks">${t("sharePicks")}</button><button type="button" class="btn" id="refresh">${t("refresh")}</button><button type="button" class="btn" id="clear">${t("clear")}</button>
    ${c ? `<div class="tiles"><div><b>$${(c.apify + c.claude).toFixed(2)}</b><span>${t("lastCost")}</span></div>${c.credit != null ? `<div><b>$${c.credit.toFixed(2)}</b><span>${t("credit")}</span></div>` : ""}</div>` : ""}</form>`;
@@ -260,8 +264,8 @@ function details(s) {
   const p = s.posts[0], m = mk(s);
   sheet(`<h2 dir="auto" style="font-size:19px;line-height:1.5;text-align:right">${esc(title(s))}</h2><div class="facts"><div><b>${n(s.total)}</b><span>${t("views")}</span></div><div><b>${n(s.speed)}</b><span>${t("perHour")}</span></div>${s.score ? `<div><b>${s.score}</b><span>${t("score")}</span></div>` : ""}</div>
    ${s.ours ? `<div class="alert done"><h2>${t("ours")}</h2><p>${n(s.ours.views)}, ${ago(s.ours.t)}. <a target="_blank" rel="noreferrer" href="${esc(http(s.ours.url))}">${t("see")}</a></p></div>` : ""}
-   ${s.chk ? `<div class="alert ${isOld(s) ? "old" : ""}"><h2>${t("checkT")}</h2><p dir="ltr">${esc(s.chk)}</p>${s.old ? `<p>${t("oldT").replace("{n}", s.old.days)}. <a target="_blank" rel="noreferrer" href="${esc(http(s.old.url))}">${t("see")}</a></p>` : ""}</div>` : ""}
-   ${s.shows ? `<h2>${t("shows")}</h2><p dir="ltr">${esc(s.shows)}</p>` : ""}${s.hist ? line(s) : ""}
+   ${s.chk ? `<div class="alert ${isOld(s) ? "old" : ""}"><h2>${t("checkT")}</h2><p dir="auto">${esc(tx(s, "chk"))}</p>${s.old ? `<p>${t("oldT").replace("{n}", s.old.days)}. <a target="_blank" rel="noreferrer" href="${esc(http(s.old.url))}">${t("see")}</a></p>` : ""}</div>` : ""}
+   ${s.shows ? `<h2>${t("shows")}</h2><p dir="auto">${esc(tx(s, "shows"))}</p>` : ""}${s.hist ? line(s) : ""}
    <h2>${t("posted")}</h2><div class="who">${s.posts.map(x => `${ic(x.platform)}<a dir="ltr" target="_blank" rel="noreferrer" href="${esc(http(x.url))}">${esc(x.page)}</a><span>${n(x.views)}</span>`).join("")}</div>
    <label class="f">${t("note")}<textarea id="note" rows="3" placeholder="${t("noteP")}">${esc(m.note)}</textarea></label><button class="btn" id="prod">${t("produced")}${st(s) === "produced" ? " ✓" : ""}</button>
    <h2>${t("caption")}</h2><p dir="auto" class="dim">${esc(p.text)}</p>`);
