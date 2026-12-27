@@ -1,5 +1,15 @@
 :root{--bg:#0f1a18;--card:#1a2926;--lift:#273a35;--line:#2f4640;--ink:#eff4f0;--soft:#a3b8b0;--go:#efb08c;--go-ink:#15221f;--on:#efb08c;--green:#52d9a0;--green-ink:#062a1c;--red:#ff6f7d;--ig:#f46fae;--tt:#4fd8d6;--fb:#6d9bff;--xx:#e9f0ec;--bar:#1a2926f0;--sb:env(safe-area-inset-bottom);--st:env(safe-area-inset-top);color-scheme:dark}
 html[data-theme=light]{--bg:#eff3f0;--card:#fff;--lift:#e3eae5;--line:#d3ddd7;--ink:#12231e;--soft:#56695f;--go:#1b4a3f;--go-ink:#fff;--on:#1b4a3f;--green:#0f8f5f;--green-ink:#fff;--red:#cf3346;--ig:#d63f8a;--tt:#0f9b99;--fb:#2f66dd;--xx:#17231f;--bar:#fffffff0;color-scheme:light}
+html[data-skin=ink]{--bg:#121118;--card:#1e1d28;--lift:#2a2839;--line:#37354b;--ink:#f0f0f5;--soft:#acabbf;--go:#f2a7b8;--go-ink:#181721;--xx:#ebebef;--on:#f2a7b8;--bar:#1e1d28f0}
+html[data-skin=ink][data-theme=light]{--bg:#f0f0f5;--card:#fff;--lift:#e5e4ec;--line:#d4d3de;--ink:#161424;--soft:#59576b;--go:#3b2f63;--go-ink:#fff;--xx:#191825;--on:#3b2f63;--bar:#fffffff0}
+html[data-skin=plum]{--bg:#171019;--card:#261b2a;--lift:#36263b;--line:#47324e;--ink:#f3f0f5;--soft:#baabbf;--go:#a3e3c4;--go-ink:#1f1622;--xx:#eeebef;--on:#a3e3c4;--bar:#261b2af0}
+html[data-skin=plum][data-theme=light]{--bg:#f3f0f5;--card:#fff;--lift:#eae4ec;--line:#dcd3de;--ink:#201424;--soft:#66576b;--go:#4f2a63;--go-ink:#fff;--xx:#221825;--on:#4f2a63;--bar:#fffffff0}
+html[data-skin=slate]{--bg:#131416;--card:#202225;--lift:#2d3034;--line:#3b4045;--ink:#f0f2f5;--soft:#afb5bb;--go:#9dcdea;--go-ink:#1a1c1e;--xx:#ebedef;--on:#9dcdea;--bar:#202225f0}
+html[data-skin=slate][data-theme=light]{--bg:#f0f2f5;--card:#fff;--lift:#e4e8ec;--line:#d3d9de;--ink:#141c24;--soft:#57616b;--go:#28444f;--go-ink:#fff;--xx:#181f25;--on:#28444f;--bar:#fffffff0}
+html[data-skin=sand]{--bg:#171612;--card:#27261e;--lift:#37352a;--line:#494637;--ink:#f5f4f0;--soft:#bfbdab;--go:#dcc98f;--go-ink:#201f18;--xx:#efefeb;--on:#dcc98f;--bar:#27261ef0}
+html[data-skin=sand][data-theme=light]{--bg:#f5f4f0;--card:#fff;--lift:#ecebe4;--line:#deddd3;--ink:#242214;--soft:#6b6857;--go:#4c5227;--go-ink:#fff;--xx:#252318;--on:#4c5227;--bar:#fffffff0}
+html[data-skin=wine]{--bg:#191012;--card:#2b1a1e;--lift:#3c252b;--line:#4f3038;--ink:#f5f0f1;--soft:#bfabb0;--go:#e6c27e;--go-ink:#231519;--xx:#efebec;--on:#e6c27e;--bar:#2b1a1ef0}
+html[data-skin=wine][data-theme=light]{--bg:#f5f0f1;--card:#fff;--lift:#ece4e6;--line:#ded3d6;--ink:#241418;--soft:#6b575c;--go:#6a2036;--go-ink:#fff;--xx:#25181c;--on:#6a2036;--bar:#fffffff0}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 "IBM Plex Sans","IBM Plex Sans Arabic",sans-serif;font-variant-numeric:tabular-nums;overscroll-behavior-y:contain;padding-bottom:calc(86px + var(--sb))}
 button,input,select,textarea{font:inherit;color:inherit}button{background:none;border:0;padding:0}
