@@ -71,7 +71,7 @@ async function sync(loud) {
     for (const k of have) if (k.startsWith("run:") && !want.some(r => k === "run:" + r.at)) await del(k);
     if ((idx.rising || 0) !== rise.at) { rise = JSON.parse(await (await gh("contents/rising.json?ref=app-data", {raw: true})).text()); await put("rising", rise); fresh = true; }
     if ((idx.results || 0) > (RES?.stamp || 0)) { RES = {...JSON.parse(await (await gh("contents/results.json?ref=app-data", {raw: true})).text()), stamp: idx.results}; await put("results", RES); fresh = true; }
-    try {                                                            /* the hourly reading of a Mac, if there is one */
+    try {                                                            /* the last reading made with Check now */
       const L = JSON.parse(await (await gh("contents/live_results.json?ref=app-marks", {raw: true})).text());
       if (RES && L.at > (RES.live || 0)) { const by = Object.fromEntries(RES.posts.map(p => [p.k, p])); for (const p of L.posts) by[p.k] = by[p.k] ? {...by[p.k], v: Math.max(by[p.k].v, p.v), seen: Math.max(by[p.k].seen || 0, p.seen || 0)} : p; RES = {...RES, posts: Object.values(by), live: L.at, at: Math.max(RES.at, L.at)}; await put("results", RES); fresh = true; }
     } catch {}
@@ -157,7 +157,7 @@ function head() {
   const hot = rise.items.filter(x => (x.state === "up" || x.state === "in") && !x.bad && marks[x.k]?.status !== "skipped").length;
   $("#nav").innerHTML = ["videos", "rising", "results", "settings"].map(k => `<button data-tab="${k}" aria-selected="${tab === k}">${li(L[k])}${t(k)}${k === "rising" && hot ? `<small>${hot}</small>` : ""}</button>`).join("");
   $("#prog").hidden = !job;
-  if (job) { const m = (Date.now() - job.t0) / 60000, whole = {rising: 2, light: 11, full: 14}[job.kind] || 14; $("#prog i").style.width = Math.max(3, Math.min(96, m / whole * 100)) + "%"; $("#prog span").textContent = `${t(job.kind === "rising" ? "risingRun" : job.kind || "running")}, ${Math.floor(m)} ${t("min")}`; }
+  if (job) { const m = (Date.now() - job.t0) / 60000, whole = {rising: 2, results: 3, light: 11, full: 14}[job.kind] || 14; $("#prog i").style.width = Math.max(3, Math.min(96, m / whole * 100)) + "%"; $("#prog span").textContent = `${t({rising: "risingRun", results: "readNow"}[job.kind] || job.kind || "running")}, ${Math.floor(m)} ${t("min")}`; }
 }
 function draw() { head(); ({videos, rising, results, settings})[tab](); }
 function videos() {
@@ -184,7 +184,7 @@ function results() {
   const ms = [...new Set(RES.posts.map(p => monthOf(p.t)))].sort().reverse(); if (!ms.includes(rm)) rm = ms[0];
   const P = ofMonth(), W = P.filter(p => p.v >= RES.win), asked = W.filter(p => "had" in p), l = [...(rf === "wins" ? W : P)].sort(RSORT[rs]), tile = (b, x) => `<div><b>${b}</b><span>${x}</span></div>`;
   $("#main").innerHTML = `<div class="pad"><p>${t("resIntro")}</p><select id="rmonth" aria-label="${t("month1")}">${ms.map(m => `<option value="${m}" ${m === rm ? "selected" : ""}>${monthName(m)}</option>`).join("")}</select>
-   <div class="tiles">${tile(W.length, t("rWins"))}${tile(P.length, t("rPub"))}${tile(P.length ? Math.round(W.length / P.length * 100) + "%" : "-", t("rRate"))}${tile(asked.length ? `${asked.filter(p => p.had?.length).length} / ${asked.length}` : "-", t("rHad"))}</div><button class="btn" id="rshare">${t("report")}</button><span class="dim">${t("readAt")} ${ago(RES.at)}</span></div>
+   <div class="tiles">${tile(W.length, t("rWins"))}${tile(P.length, t("rPub"))}${tile(P.length ? Math.round(W.length / P.length * 100) + "%" : "-", t("rRate"))}${tile(asked.length ? `${asked.filter(p => p.had?.length).length} / ${asked.length}` : "-", t("rHad"))}</div><div class="two"><button class="btn" data-run="results" ${job ? "disabled" : ""}>${t("readNow")}, $0.02</button><button class="btn" id="rshare">${t("report")}</button></div><span class="dim">${t("readAt")} ${ago(RES.at)}</span></div>
    <div class="chips">${[["wins", W], ["all", P]].map(([k, x]) => `<button data-rf="${k}" aria-pressed="${rf === k}">${t("rf_" + k)} ${x.length}</button>`).join("")}<select id="rsort" aria-label="${t("s_sort")}">${Object.keys(RSORT).map(k => `<option value="${k}" ${k === rs ? "selected" : ""}>${t("s_" + k)}</option>`).join("")}</select></div>
    <div class="pad"><section class="box">${l.map(p => `<a class="hit" target="_blank" rel="noreferrer" href="${esc(http(p.url))}">${p.c && rf === "wins" ? `<img alt="" data-cover="${esc(p.k)}">` : "<i></i>"}<span><strong dir="rtl">${esc(bare(p.x))}</strong><b class="${p.v >= RES.win ? "good" : ""}">${n(p.v)}</b> <small>${day(p.t)}, ${t("shapes")[p.s] || ""}${fate(p) === "early" ? "" : `<br><em class="${{first: "good", miss: "bad"}[fate(p)] || ""}">${t("w_" + fate(p))}</em>`}</small></span></a>`).join("") || `<div class="empty">${t("resNone1")}</div>`}</section></div>`;
   covers();
@@ -282,7 +282,7 @@ async function start(kind) {
   try {
     const busy = (await gh(`${WF}/runs?per_page=3`)).workflow_runs.find(r => r.status !== "completed"); if (busy) { follow(busy); return toast(t("busy")); }
     if (dirty) await syncMarks().catch(() => {});
-    const t0 = Date.now(); await gh(`${WF}/dispatches`, {body: {ref: "main", inputs: {engine: "pulse", hours: {full: "24", light: "12", rising: "rising"}[kind], mail: cfg.mail ? "yes" : "no"}}});
+    const t0 = Date.now(); await gh(`${WF}/dispatches`, {body: {ref: "main", inputs: {engine: "pulse", hours: {full: "24", light: "12", rising: "rising", results: "results"}[kind], mail: cfg.mail ? "yes" : "no"}}});
     job = {t0, kind, id: 0}; LS.job = JSON.stringify({t0, kind}); toast(t("started"), 3500); draw(); watch();
   } catch (e) { toast(why(e), 4500); }
 }
@@ -291,7 +291,7 @@ function watch() { clearTimeout(watch.t); if (job && !document.hidden) watch.t =
 async function look() {
   try {
     const l = (await gh(`${WF}/runs?per_page=5`)).workflow_runs, r = job?.id ? l.find(x => x.id === job.id) : l.find(x => Date.parse(x.created_at) > (job ? job.t0 - 30000 : Infinity)) || (job ? null : l.find(x => x.status !== "completed"));
-    if (job && r) { job.id = r.id; if (r.status === "completed") { const k = job.kind; job = null; head(); if (r.conclusion === "success") { await sync(); if (k === "rising") tab = "rising"; if ($("#feed").hidden) draw(); toast(t("done")); navigator.vibrate?.([40, 60, 40]); } else { const t0 = Date.parse(r.created_at) / 1000; await sync(); draw(); const refused = r.conclusion === "failure" && Date.parse(r.updated_at) / 1000 - t0 < 40; toast(refused ? t("billing") : trouble?.at > t0 ? trouble.text : t(r.conclusion === "cancelled" ? "stopped2" : "failed"), refused ? 12000 : 7000); } return; } }
+    if (job && r) { job.id = r.id; if (r.status === "completed") { const k = job.kind; job = null; head(); if (r.conclusion === "success") { await sync(); if (k === "rising" || k === "results") tab = k; if ($("#feed").hidden) draw(); toast(t("done")); navigator.vibrate?.([40, 60, 40]); } else { const t0 = Date.parse(r.created_at) / 1000; await sync(); draw(); const refused = r.conclusion === "failure" && Date.parse(r.updated_at) / 1000 - t0 < 40; toast(refused ? t("billing") : trouble?.at > t0 ? trouble.text : t(r.conclusion === "cancelled" ? "stopped2" : "failed"), refused ? 12000 : 7000); } return; } }
     else if (!job && r) return follow(r);
     else if (job && !job.id && Date.now() - job.t0 > 120000) { job = null; toast(t("failed"), 4500); }
     head();
