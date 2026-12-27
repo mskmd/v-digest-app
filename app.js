@@ -205,7 +205,7 @@ function settings() {
    <label class="f">${t("token")}<small>${t("tokenD")}</small><input name="token" type="password" dir="ltr" autocomplete="off" placeholder="${cfg.token ? t("tokenNew") : "github_pat_..."}" ${cfg.token ? "" : "required"}></label><button class="btn go">${t("save")}</button>
    <label class="f">${t("lang")}<select id="lang"><option value="en">English</option><option value="ar" ${lang === "ar" ? "selected" : ""}>العربية</option></select></label><label class="f">${t("theme")}<select id="theme"><option value="dark">${t("dark")}</option><option value="light" ${LS.theme === "light" ? "selected" : ""}>${t("lightT")}</option></select></label>
    <label class="k"><span>${t("auto")}<small>${t("autoD")}</small></span><input type="checkbox" id="auto" ${cfg.auto ? "checked" : ""}></label>
-   <button type="button" class="btn" id="sharepicks">${t("sharePicks")}</button><button type="button" class="btn" id="clear">${t("clear")}</button>
+   <button type="button" class="btn" id="sharepicks">${t("sharePicks")}</button><button type="button" class="btn" id="refresh">${t("refresh")}</button><button type="button" class="btn" id="clear">${t("clear")}</button>
    ${c ? `<div class="tiles"><div><b>$${(c.apify + c.claude).toFixed(2)}</b><span>${t("lastCost")}</span></div>${c.credit != null ? `<div><b>$${c.credit.toFixed(2)}</b><span>${t("credit")}</span></div>` : ""}</div>` : ""}</form>`;
 }
 
@@ -316,6 +316,7 @@ document.addEventListener("click", async e => {
   if (b.id === "stop") return sheet(`<h2>${t("stopQ")}</h2><button class="btn stop" id="stopyes">${t("stopYes")}</button><button class="btn" data-back>${t("keepOn")}</button>`);
   if (b.id === "stopyes") { history.back(); try { if (job?.id) await gh(`actions/runs/${job.id}/cancel`, {method: "POST"}); toast(t("stopped")); } catch (x) { toast(why(x), 4000); } return; }
   if (b.id === "sharepicks") { const l = [...stories(), ...risers(), ...leftOut()].filter((s, i, a) => st(s) === "picked" && a.findIndex(x => x.k === s.k) === i); return l.length ? share(l.map(s => `${title(s)}\n${s.posts[0].url}`).join("\n\n")) : toast(t("noPicks")); }
+  if (b.id === "refresh") { b.disabled = true; try { await (await navigator.serviceWorker?.getRegistration())?.update(); } catch { b.disabled = false; return toast(t("offline")); } sessionStorage.fresh = 1; return location.reload(); }
   if (b.id === "clear") { for (const k of await keys()) await del(k); R = []; RES = null; rise = {items: []}; toast(t("cleared")); return draw(); }
 });
 document.addEventListener("submit", async e => { e.preventDefault(); const f = new FormData(e.target), m = String(f.get("repo")).trim().replace(/^https:\/\/github\.com\//, "").match(/^([\w.-]+)\/([\w.-]+)$/); if (!m) return toast(t("e404")); LS.gh_owner = m[1]; LS.gh_repo = m[2]; const k = String(f.get("token")).trim(); if (k) LS.gh_token = k; toast(t("saved")); tab = "videos"; draw(); await sync(true); look(); });
@@ -339,3 +340,4 @@ function md5(str) {
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   await load().catch(() => {}); if (!cfg.token) tab = "settings"; draw(); if (cfg.token) { await sync(); look(); }
 })();
+if (sessionStorage.fresh) { delete sessionStorage.fresh; toast(t("newest")); }
