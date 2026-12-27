@@ -340,4 +340,4 @@ function md5(str) {
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   await load().catch(() => {}); if (!cfg.token) tab = "settings"; draw(); if (cfg.token) { await sync(); look(); }
 })();
-if (sessionStorage.fresh) { delete sessionStorage.fresh; toast(t("newest")); }
+if (sessionStorage.fresh) { delete sessionStorage.fresh; toast(t("upToDate")); }
