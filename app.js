@@ -108,7 +108,7 @@ function stories() {
   const seen = new Set(), out = [], fresh = {}, now = Date.now() / 1000;            /* newest run first; it also brings new view counts for stories shown earlier */
   for (const r of R) {
     for (const s of r.d.stories) {
-      if (s.posts.some(p => seen.has(p.k))) continue; s.posts.forEach(p => seen.add(p.k)); s.k = s.posts[0].k; s.clips = r.d.clips;
+      if (s.posts.some(p => seen.has(p.k))) continue; s.posts.forEach(p => seen.add(p.k)); s.k = s.posts[0].k; s.clips = r.d.clips; if (isOld(s)) s.sec = "old";
       for (const p of s.posts) if (fresh[p.k] > p.views) { s.total += fresh[p.k] - p.views; p.views = fresh[p.k]; }
       s.age = Math.max(0, now - Math.min(...s.posts.map(p => p.t))) / 3600; out.push(s);
     }
@@ -119,10 +119,14 @@ function stories() {
 const leftOut = () => { const seen = new Set(stories().flatMap(s => s.posts.map(p => p.k))); return R.flatMap(r => r.d.left.map(p => single(p, r.d.clips))).filter(s => !seen.has(s.k) && seen.add(s.k)); };
 const single = (p, clips) => ({k: p.k, ar: p.ar || "", en: p.en, sec: "left", score: p.score, total: p.views, age: Math.max(0, (Date.now() / 1000 - p.t) / 3600), speed: p.speed ?? Math.round(p.views / Math.max(1, (Date.now() / 1000 - p.t) / 3600)), pages: 1, arab_pages: 1, chk: p.chk || "", old: p.old, bad: p.bad, cc: "", shows: "", rank: 0, posts: [p], clips, hist: p.hist, state: p.state, was: p.was, checked: p.checked, t: p.t});
 const risers = () => rise.items.map(x => single(x, R[0]?.d.clips || []));
+/* how old the video itself is: the moment it was first seen online, not the moment of this post */
+const span = s => { const h = Math.max(0, s / 3600), [v, u] = h < 1 ? [Math.round(h * 60), "minute"] : h < 48 ? [Math.round(h), "hour"] : h < 24 * 60 ? [Math.round(h / 24), "day"] : h < 24 * 700 ? [Math.round(h / 730), "month"] : [Math.round(h / 8766), "year"]; return new Intl.NumberFormat(loc(), {style: "unit", unit: u, unitDisplay: "long"}).format(v); };
+const born = s => { const t0 = s.t || Math.min(...s.posts.map(p => p.t)), o = s.old; return o?.sure === "yes" ? Math.min(t0, o.t || t0 - o.days * 86400) : t0; };
+const ageTag = s => `<span class="pos age ${s.old?.sure === "yes" ? "old" : Date.now() / 1000 - born(s) > 172800 ? "late" : ""}" title="${new Date(born(s) * 1000).toLocaleString(loc())}">${span(Date.now() / 1000 - born(s))}</span>`;
 const isOld = s => s.old?.sure === "yes";
 const title = s => mk(s).ar || s.ar || s.en || s.posts[0].text;
 function pickList() {
-  let l = F.sec === "left" ? leftOut() : F.sec === "picked" ? [...stories(), ...risers(), ...leftOut()].filter((s, i, a) => ["picked", "produced"].includes(st(s)) && a.findIndex(x => x.k === s.k) === i) : stories().filter(s => F.sec === "all" || s.sec === F.sec);
+  let l = F.sec === "left" ? leftOut() : F.sec === "picked" ? [...stories(), ...risers(), ...leftOut()].filter((s, i, a) => ["picked", "produced"].includes(st(s)) && a.findIndex(x => x.k === s.k) === i) : stories().filter(s => F.sec === "all" ? s.sec !== "old" || F.q : s.sec === F.sec);
   if (F.sec !== "picked") l = l.filter(s => st(s) !== "skipped");
   if (F.fresh) l = l.filter(s => !s.arab_pages); if (F.notours) l = l.filter(s => !s.ours); if (F.clean) l = l.filter(s => !s.chk);
   if (F.q) { const q = F.q.toLowerCase(); l = l.filter(s => (title(s) + s.en + s.cc + s.posts.map(p => p.page + p.text).join(" ")).toLowerCase().includes(q)); }
@@ -131,7 +135,7 @@ function pickList() {
 
 /* ---------- pieces ---------- */
 const road = s => { const w = Math.min(1, s.total / 1e6), by = {}; s.posts.forEach(p => by[p.platform] = (by[p.platform] || 0) + p.views); const sum = Object.values(by).reduce((a, b) => a + b, 0) || 1; return `<div class="road">${ORDER.filter(p => by[p]).map(p => `<i class="${p}" style="width:${by[p] / sum * w * 100}%"></i>`).join("")}</div>`; };
-const tag = s => s.ours ? ["ours", t("ours")] : isOld(s) ? ["old", t("oldClip")] : s.bad ? ["old", t("check")] : s.state === "up" ? ["up", t("up")] : s.state === "in" ? ["in", t("inn")] : s.state === "slow" ? ["slow", t("slow")] : s.chk ? ["", t("check")] : null;
+const tag = s => s.ours ? ["ours", t("ours")] : s.bad ? ["old", t("check")] : s.state === "up" ? ["up", t("up")] : s.state === "in" ? ["in", t("inn")] : s.state === "slow" ? ["slow", t("slow")] : s.chk && !isOld(s) ? ["", t("check")] : null;
 const tagH = s => { const c = tag(s); return c ? `<span class="tag ${c[0]}">${c[1]}</span>` : ""; };
 const plats = s => ORDER.filter(p => s.posts.some(x => x.platform === p)).map(ic).join("");
 const img = (s, c = "") => { const u = pic(s.k); return u ? `<img ${c} loading="lazy" decoding="async" alt="" src="${u}">` : ""; };
@@ -139,12 +143,12 @@ function line(x) {
   const pts = [[x.t, 0], ...x.hist], end = Math.max(pts.at(-1)[0], x.t + 86400), X = a => 4 + (a - x.t) / (end - x.t) * 192, Y = v => 44 - Math.min(1, v / 1e6) * 38;
   return `<svg class="line ${x.posts[0].platform}" viewBox="0 0 200 48" aria-hidden="true"><path class="goal" d="M0 6H200"/><path d="M${pts.map(p => `${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join("L")}"/>${pts.slice(1).map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3"/>`).join("")}</svg>`;
 }
-const hero = s => `<button class="hero ${st(s)}" data-i="0">${img(s)}<span class="top"><span class="tag glass">${t("best")}</span>${tagH(s)}</span><span class="say"><strong dir="auto">${esc(title(s))}</strong><span class="st"><b>${n(s.total)}</b> ${n(s.speed)}${t("perH")}<span class="plats">${plats(s)}</span></span>${road(s)}</span></button>`;
-const card = (s, i) => `<button class="card ${st(s)}" data-i="${i}"><span class="pic">${img(s)}${s.rank ? `<span class="pos">${i + 1}</span>` : ""}${tagH(s)}<span class="num"><b>${n(s.total)}</b><span>${n(s.speed)}${t("perH")}</span></span><span class="plats">${plats(s)}</span></span>${s.hist ? "" : road(s)}<span class="cap">${s.hist ? line(s) : ""}<strong dir="auto">${esc(title(s))}</strong><span class="meta">${flag(s.cc)} ${Math.round(s.age)} ${t("h")}, ${s.hist && s.checked ? `${t("before")} ${n(s.was)}${t("perH")}` : `${s.pages} ${s.pages > 1 ? t("pages") : t("page")}`}${s.arab_pages ? "" : `<br><em>${t("notArab")}</em>`}</span></span></button>`;
+const hero = s => `<button class="hero ${st(s)}" data-i="0">${img(s)}<span class="top">${ageTag(s)}${tagH(s)}</span><span class="say"><strong dir="auto">${esc(title(s))}</strong><span class="st"><b>${n(s.total)}</b> ${n(s.speed)}${t("perH")}<span class="plats">${plats(s)}</span></span>${road(s)}</span></button>`;
+const card = (s, i) => `<button class="card ${st(s)}" data-i="${i}"><span class="pic">${img(s)}${ageTag(s)}${tagH(s)}<span class="num"><b>${n(s.total)}</b><span>${n(s.speed)}${t("perH")}</span></span><span class="plats">${plats(s)}</span></span>${s.hist ? "" : road(s)}<span class="cap">${s.hist ? line(s) : ""}<strong dir="auto">${esc(title(s))}</strong><span class="meta">${flag(s.cc)} ${s.hist && s.checked ? `${t("before")} ${n(s.was)}${t("perH")}` : `${s.pages} ${s.pages > 1 ? t("pages") : t("page")}`}${s.arab_pages ? "" : `<br><em>${t("notArab")}</em>`}</span></span></button>`;
 
 /* ---------- screens ---------- */
 function head() {
-  document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr"; document.documentElement.dataset.theme = LS.theme || "dark"; $("meta[name=theme-color]").content = LS.theme === "light" ? "#eef0f8" : "#0f1228"; document.body.classList.toggle("on", !!job);
+  document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr"; document.documentElement.dataset.theme = LS.theme || "dark"; $("meta[name=theme-color]").content = LS.theme === "light" ? "#eff3f0" : "#0f1a18"; document.body.classList.toggle("on", !!job);
   $("#run").textContent = job ? t("running") : t("run"); $("#when").textContent = R.length ? ago(R[0].d.at) : cfg.token ? t("never") : ""; $("#stop").textContent = t("stop");
   const hot = rise.items.filter(x => (x.state === "up" || x.state === "in") && !x.bad && marks[x.k]?.status !== "skipped").length;
   $("#nav").innerHTML = ["videos", "rising", "results", "settings"].map(k => `<button data-tab="${k}" aria-selected="${tab === k}">${li(L[k])}${t(k)}${k === "rising" && hot ? `<small>${hot}</small>` : ""}</button>`).join("");
@@ -155,7 +159,7 @@ function draw() { head(); ({videos, rising, results, settings})[tab](); }
 function videos() {
   const set = F.q || F.fresh || F.notours || F.clean || F.sort !== "rank", keep = $(".chips")?.scrollLeft || 0;
   feed = pickList();
-  $("#main").innerHTML = `<div class="chips"><button class="tune ${set ? "set" : ""}" id="tune" aria-label="${t("search")}">${li(L.tune)}</button>${["all", "top", "arab", "world", "more", "picked", "left"].map(k => `<button data-sec="${k}" aria-pressed="${F.sec === k}">${t(k)}</button>`).join("")}</div>` +
+  $("#main").innerHTML = `<div class="chips"><button class="tune ${set ? "set" : ""}" id="tune" aria-label="${t("search")}">${li(L.tune)}</button>${["all", "top", "arab", "world", "more", "old", "picked", "left"].map(k => `<button data-sec="${k}" aria-pressed="${F.sec === k}">${t(k)}</button>`).join("")}</div>` +
     (feed.length ? (F.sec === "all" && !F.q && F.sort === "rank" && feed.length > 4 ? hero(feed[0]) + `<div class="grid">${feed.map((s, i) => i ? card(s, i) : "").join("")}</div>` : `<div class="grid">${feed.map(card).join("")}</div>`) : `<div class="empty">${R.length ? (F.sec === "picked" ? t("noPicks") : t("nothing")) : t("none")}${set ? `<button id="reset">${t("reset")}</button>` : ""}</div>`);
   $(".chips").scrollLeft = keep;
 }
@@ -166,7 +170,7 @@ function rising() {
 }
 /* the tracked stories of a month, as on the Macs */
 const monthOf = s => new Date((s + 10800) * 1000).toISOString().slice(0, 7), monthName = m => new Intl.DateTimeFormat(loc(), {month: "long", year: "numeric"}).format(new Date(m + "-15"));
-const fate = w => !("had" in w) ? "early" : !w.had || !w.had.length ? "miss" : ["left", "more", "rising"].includes(w.had[1]) ? "low" : w.had[0] < w.t ? "first" : "after";
+const fate = w => !("had" in w) ? "early" : !w.had || !w.had.length ? "miss" : ["left", "more", "rising", "old"].includes(w.had[1]) ? "low" : w.had[0] < w.t ? "first" : "after";
 const bare = x => x.replace(/\s*#\S+/g, "").trim(), ofMonth = () => (RES?.posts || []).filter(p => monthOf(p.t) === rm).sort((a, b) => b.v - a.v);
 let rs = "views";
 const RSORT = {views: (a, b) => b.v - a.v, least: (a, b) => a.v - b.v, newest: (a, b) => b.t - a.t, oldest: (a, b) => a.t - b.t, kind: (a, b) => (t("shapes")[a.s] || "").localeCompare(t("shapes")[b.s] || "", lang) || b.v - a.v,
@@ -206,7 +210,7 @@ function settings() {
 }
 
 /* ---------- the feed ---------- */
-const shot = (s, i) => `<article class="shot" data-i="${i}">${img(s, 'class="back"')}${img(s)}<div class="txt"><div class="flags">${tagH(s)}</div><strong dir="auto">${esc(title(s))}</strong><div class="st"><b>${n(s.total)}</b> ${n(s.speed)}${t("perH")}, ${flag(s.cc)} ${Math.round(s.age)} ${t("h")}, ${s.pages} ${s.pages > 1 ? t("pages") : t("page")}</div>${road(s)}</div>
+const shot = (s, i) => `<article class="shot" data-i="${i}">${img(s, 'class="back"')}${img(s)}<div class="txt"><div class="flags">${ageTag(s)}${tagH(s)}</div><strong dir="auto">${esc(title(s))}</strong><div class="st"><b>${n(s.total)}</b> ${n(s.speed)}${t("perH")}, ${flag(s.cc)} ${s.pages} ${s.pages > 1 ? t("pages") : t("page")}</div>${road(s)}</div>
   <div class="rail">${[["pick", st(s) === "picked" ? "unpick" : "pick"], ["skip", "skip"], ["share", "share"], ["copy", "copy"], ["open", "open"], ["details", "details"]].map(([a, w]) => `<button data-act="${a}" class="${w === "unpick" ? "on" : ""}">${li(L[a])}${t(w)}</button>`).join("")}</div></article>`;
 let eye, here = -1;
 function openFeed(i) {
@@ -283,7 +287,7 @@ function watch() { clearTimeout(watch.t); if (job && !document.hidden) watch.t =
 async function look() {
   try {
     const l = (await gh(`${WF}/runs?per_page=5`)).workflow_runs, r = job?.id ? l.find(x => x.id === job.id) : l.find(x => Date.parse(x.created_at) > (job ? job.t0 - 30000 : Infinity)) || (job ? null : l.find(x => x.status !== "completed"));
-    if (job && r) { job.id = r.id; if (r.status === "completed") { const k = job.kind; job = null; head(); if (r.conclusion === "success") { await sync(); if (k === "rising") tab = "rising"; if ($("#feed").hidden) draw(); toast(t("done")); navigator.vibrate?.([40, 60, 40]); } else { const t0 = Date.parse(r.created_at) / 1000; await sync(); draw(); toast(trouble?.at > t0 ? trouble.text : t(r.conclusion === "cancelled" ? "stopped2" : "failed"), 7000); } return; } }
+    if (job && r) { job.id = r.id; if (r.status === "completed") { const k = job.kind; job = null; head(); if (r.conclusion === "success") { await sync(); if (k === "rising") tab = "rising"; if ($("#feed").hidden) draw(); toast(t("done")); navigator.vibrate?.([40, 60, 40]); } else { const t0 = Date.parse(r.created_at) / 1000; await sync(); draw(); const refused = r.conclusion === "failure" && Date.parse(r.updated_at) / 1000 - t0 < 40; toast(refused ? t("billing") : trouble?.at > t0 ? trouble.text : t(r.conclusion === "cancelled" ? "stopped2" : "failed"), refused ? 12000 : 7000); } return; } }
     else if (!job && r) return follow(r);
     else if (job && !job.id && Date.now() - job.t0 > 120000) { job = null; toast(t("failed"), 4500); }
     head();
