@@ -121,7 +121,7 @@ const single = (p, clips) => ({k: p.k, ar: p.ar || "", en: p.en, sec: "left", sc
 const risers = () => rise.items.map(x => single(x, R[0]?.d.clips || []));
 /* how old the video itself is: the moment it was first seen online, not the moment of this post */
 const span = s => { const h = Math.max(0, s / 3600), [v, u] = h < 1 ? [Math.round(h * 60), "minute"] : h < 48 ? [Math.round(h), "hour"] : h < 24 * 60 ? [Math.round(h / 24), "day"] : h < 24 * 700 ? [Math.round(h / 730), "month"] : [Math.round(h / 8766), "year"]; return new Intl.NumberFormat(loc(), {style: "unit", unit: u, unitDisplay: "long"}).format(v); };
-const born = s => { const t0 = s.t || Math.min(...s.posts.map(p => p.t)), o = s.old; return o?.sure === "yes" ? Math.min(t0, o.t || t0 - o.days * 86400) : t0; };
+const born = s => { const t0 = s.t || Math.min(...s.posts.map(p => p.t)), o = s.old; return ["yes", "recent"].includes(o?.sure) ? Math.min(t0, o.t || t0 - o.days * 86400) : t0; };
 const ageTag = s => `<span class="pos age ${s.old?.sure === "yes" ? "old" : Date.now() / 1000 - born(s) > 172800 ? "late" : ""}" title="${new Date(born(s) * 1000).toLocaleString(loc())}">${span(Date.now() / 1000 - born(s))}</span>`;
 const isOld = s => s.old?.sure === "yes";
 const title = s => mk(s).ar || s.ar || s.en || s.posts[0].text;
