@@ -70,3 +70,5 @@ label.k{display:flex;justify-content:space-between;gap:14px;align-items:center;m
 #rsort{flex:none;height:40px;padding:0 14px;border:0;border-radius:20px;background-color:var(--card);color:var(--ink);font-weight:500}
 .age.late{background:#efb08c;color:#15221f}.age.old{background:#ff6f7d;color:#22060a}.hero .top .pos,.flags .pos{position:static}
 [dir=rtl] :is(input,textarea):placeholder-shown{direction:rtl;text-align:right}:is(h1,h2,h3,p,strong){overflow-wrap:anywhere}
+
+#other{width:40px;height:40px;display:grid;place-items:center;flex:none}header #other svg{width:24px;height:24px;fill:#ff7d66;stroke:none}
