@@ -5,12 +5,12 @@
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0f1a18",
-  "theme_color": "#0f1a18",
+  "background_color": "#07181e",
+  "theme_color": "#07181e",
   "orientation": "portrait",
   "icons": [
-    { "src": "pulse-pine-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "pulse-pine-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "pulse-pine-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "pulse-petrol-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "pulse-petrol-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "pulse-petrol-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
