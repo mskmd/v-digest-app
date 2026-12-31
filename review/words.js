@@ -137,6 +137,9 @@ earlier|Earlier|قدّم|Plus tôt|Antes
 retime|Change time|غيّر الوقت|Changer l’heure|Cambiar la hora
 unplan|Unschedule|ألغِ الجدولة|Déprogrammer|Desprogramar
 late|GitHub can be a few minutes late.|قد يتأخر GitHub بضع دقائق.|GitHub peut avoir quelques minutes de retard.|GitHub puede tardar unos minutos más.
+clearn|Clear {n}|امسح {n}|Effacer {n}|Quitar {n}
+everything|All|الكل|Tout|Todo
+cleared|Cleared|مُسح|Effacé|Quitado
 macno|This one is published from the Mac.|هذا يُنشر من جهاز Mac.|Celui-ci se publie depuis le Mac.|Esta se publica desde el Mac.
 nonet|Choose Instagram or Facebook.|اختر Instagram أو Facebook.|Choisissez Instagram ou Facebook.|Elija Instagram o Facebook.
 stale|Changed since|تغيّر منذ ذلك|Modifié depuis|Cambió desde entonces`;
