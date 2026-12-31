@@ -97,6 +97,7 @@ posted|I posted it|نشرته|Je l’ai publié|Ya lo publiqué
 openpost|Open the post|افتح المنشور|Ouvrir la publication|Abrir la publicación
 cost|Cost {x}|الكلفة {x}|Coût {x}|Coste {x}
 month|This month: {a} writing, {b} pictures|هذا الشهر: {a} كتابة، {b} صور|Ce mois : {a} rédaction, {b} images|Este mes: {a} escritura, {b} imágenes
+install|Install TOS as its own app|ثبّت TOS تطبيقًا مستقلًا|Installer TOS comme application|Instalar TOS como aplicación
 settings|Settings|الإعدادات|Réglages|Ajustes
 google|Search Google Images too|ابحث في صور Google أيضًا|Chercher aussi dans Google Images|Buscar también en Google Imágenes
 tell|A mail when something is ready|رسالة حين يجهز شيء|Un e-mail quand c’est prêt|Un correo cuando esté listo
