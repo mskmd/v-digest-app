@@ -115,5 +115,29 @@ load|Loading|جارٍ التحميل|Chargement|Cargando
 mac|From the Mac|من الجهاز|Du Mac|Del Mac
 sent|Sent|أُرسل|Envoyé|Enviado
 made|made|صُنع|créé|creado
+select|Select|اختر|Choisir|Elegir
+cancel|Cancel|إلغاء|Annuler|Cancelar
+pickn|Tap the ones you want|اضغط على ما تريد|Touchez ceux que vous voulez|Toque los que quiera
+maken|Make {n}|اصنع {n}|En créer {n}|Crear {n}
+manyT|Stories to make: {n}|قصص للإنتاج: {n}|Sujets à créer : {n}|Historias por crear: {n}
+manyD|A choice below counts for all of them. Tap a story first to choose for it alone.|ما تختاره أدناه يسري على الجميع. اضغط على قصة أولًا لتختار لها وحدها.|Un choix ci-dessous vaut pour tous. Touchez d’abord un sujet pour ne régler que lui.|Lo que elija abajo vale para todas. Toque antes una historia para elegir solo para ella.
+plan|Schedule|جدولة|Programmer|Programar
+plann|Schedule {n}|جدولة {n}|En programmer {n}|Programar {n}
+planok|Approve and schedule|اعتمد وجدول|Valider et programmer|Aprobar y programar
+scheduled|Scheduled|المجدولة|Programmés|Programadas
+goesout|Goes out {x}|يُنشر {x}|Publication {x}|Sale {x}
+first|The first one|الأول|Le premier|La primera
+now|Now|الآن|Maintenant|Ahora
+after|After the others|بعد المجدولة|Après les autres|Tras las otras
+attime|At a time|في وقت محدد|À une heure|A una hora
+every|Time between posts|الوقت بين المنشورات|Temps entre les publications|Tiempo entre publicaciones
+mins|{n} min|{n} د|{n} min|{n} min
+hour1|1 h|ساعة|1 h|1 h
+earlier|Earlier|قدّم|Plus tôt|Antes
+retime|Change time|غيّر الوقت|Changer l’heure|Cambiar la hora
+unplan|Unschedule|ألغِ الجدولة|Déprogrammer|Desprogramar
+late|GitHub can be a few minutes late.|قد يتأخر GitHub بضع دقائق.|GitHub peut avoir quelques minutes de retard.|GitHub puede tardar unos minutos más.
+macno|This one is published from the Mac.|هذا يُنشر من جهاز Mac.|Celui-ci se publie depuis le Mac.|Esta se publica desde el Mac.
+nonet|Choose Instagram or Facebook.|اختر Instagram أو Facebook.|Choisissez Instagram ou Facebook.|Elija Instagram o Facebook.
 stale|Changed since|تغيّر منذ ذلك|Modifié depuis|Cambió desde entonces`;
 const TT = Object.fromEntries(WORDS1.split("\n").map(l => { const [k, ...v] = l.split("|"); return [k, v]; })), LANGS = ["en", "ar", "fr", "es"];
