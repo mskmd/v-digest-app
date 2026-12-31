@@ -269,7 +269,7 @@ function details(s) {
   const p = s.posts[0], m = mk(s);
   sheet(`<h2 dir="auto" style="font-size:19px;line-height:1.5;text-align:right">${esc(title(s))}</h2><div class="facts"><div><b>${n(s.total)}</b><span>${t("views")}</span></div><div><b>${n(s.speed)}</b><span>${t("perHour")}</span></div>${s.score ? `<div><b>${s.score}</b><span>${t("score")}</span></div>` : ""}</div>${odds(s) ? `<p>${odds(s)}</p>` : ""}
    ${s.ours ? `<div class="alert done"><h2>${t("ours")}</h2><p>${n(s.ours.views)}, ${ago(s.ours.t)}. <a target="_blank" rel="noreferrer" href="${esc(http(s.ours.url))}">${t("see")}</a></p></div>` : ""}
-   ${s.chk ? `<div class="alert ${isOld(s) ? "old" : ""}"><h2>${t("checkT")}</h2><p dir="auto">${esc(tx(s, "chk"))}</p>${s.old ? `<p>${t("oldT").replace("{n}", s.old.days)}. <a target="_blank" rel="noreferrer" href="${esc(http(s.old.url))}">${t("see")}</a></p>` : ""}</div>` : ""}
+   ${s.chk ? `<div class="alert ${isOld(s) ? "old" : ""}"><h2>${t("checkT")}</h2><p dir="auto">${esc(tx(s, "chk"))}</p>${s.old ? `<p>${t("oldT").replace("{n}", s.old.days)}. ${s.old.url ? `<a target="_blank" rel="noreferrer" href="${esc(http(s.old.url))}">${t("see")}</a>` : ""}</p>` : ""}</div>` : ""}
    ${s.shows ? `<h2>${t("shows")}</h2><p dir="auto">${esc(tx(s, "shows"))}</p>` : ""}${s.hist ? line(s) : ""}
    ${origin(s)}<h2>${t("posted")}</h2><div class="who">${s.posts.map(x => `${ic(x.platform)}<a dir="ltr" target="_blank" rel="noreferrer" href="${esc(http(x.url))}">${esc(x.page)}</a><span>${n(x.views)}</span>`).join("")}</div>
    <label class="f">${t("note")}<textarea id="note" rows="3" placeholder="${t("noteP")}">${esc(m.note)}</textarea></label><button class="btn" id="prod">${t("produced")}${st(s) === "produced" ? " ✓" : ""}</button>
