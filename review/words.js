@@ -42,7 +42,7 @@ length|Length|المدة|Durée|Duración
 secs|{n} s|{n} ث|{n} s|{n} s
 send|Make it|اصنعه|Créer|Crear
 about|about {x}|نحو {x}|environ {x}|unos {x}
-ordered|Ordered. You can close the app; a mail comes when it is ready.|طُلب. يمكنك إغلاق التطبيق، وستصلك رسالة حين يجهز.|Commandé. Vous pouvez fermer l’application ; un e-mail arrive quand c’est prêt.|Pedido. Puede cerrar la app; llega un correo cuando esté listo.
+ordered|Ordered. You can close the app; you will be told when it is ready.|طُلب. يمكنك إغلاق التطبيق، وسنخبرك حين يجهز.|Commandé. Vous pouvez fermer l’application ; vous serez averti quand c’est prêt.|Pedido. Puede cerrar la app; le avisaremos cuando esté listo.
 queued|Waiting for its turn|بانتظار دوره|En attente|En espera
 starting|Starting|جارٍ البدء|Démarrage|Iniciando
 script|Writing|الكتابة|Rédaction|Escribiendo
@@ -100,7 +100,7 @@ month|This month: {a} writing, {b} pictures|هذا الشهر: {a} كتابة، 
 install|Install TOS as its own app|ثبّت TOS تطبيقًا مستقلًا|Installer TOS comme application|Instalar TOS como aplicación
 settings|Settings|الإعدادات|Réglages|Ajustes
 google|Search Google Images too|ابحث في صور Google أيضًا|Chercher aussi dans Google Images|Buscar también en Google Imágenes
-tell|A mail when something is ready|رسالة حين يجهز شيء|Un e-mail quand c’est prêt|Un correo cuando esté listo
+tell|A mail, when no phone has notifications on|رسالة بريد، إن لم تكن الإشعارات مفعّلة على هاتف|Un e-mail, si aucun téléphone n’a les notifications|Un correo, si ningún teléfono tiene avisos
 tunes|Music in use|الموسيقى المستخدمة|Musiques utilisées|Música en uso
 light|Light colours|ألوان فاتحة|Couleurs claires|Colores claros
 lang|Language|اللغة|Langue|Idioma
@@ -152,5 +152,11 @@ r_comments|Comments|التعليقات|Commentaires|Comentarios
 r_shares|Shares|المشاركات|Partages|Compartidos
 r_saved|Saves|الحفظ|Enregistrements|Guardados
 r_gone|No longer on Instagram|لم يعد على Instagram|N’est plus sur Instagram|Ya no está en Instagram
+bell|Notifications on this phone|إشعارات على هذا الهاتف|Notifications sur ce téléphone|Avisos en este teléfono
+bellAsk|Be told on this phone the moment a post is ready, published or failed.|يصلك إشعار على هذا الهاتف فور جاهزية منشور أو نشره أو تعذره.|Soyez averti sur ce téléphone dès qu’une publication est prête, publiée ou en échec.|Reciba un aviso en este teléfono en cuanto una publicación esté lista, publicada o falle.
+bellOn|Turn on|شغّل|Activer|Activar
+bellLater|No|لا|Non|No
+bellYes|Notifications are on|الإشعارات مفعّلة|Notifications activées|Avisos activados
+bellNo|The phone did not allow notifications. Allow them for TOS in the phone’s settings.|لم يسمح الهاتف بالإشعارات. اسمح بها لتطبيق TOS في إعدادات الهاتف.|Le téléphone n’a pas autorisé les notifications. Autorisez-les pour TOS dans ses réglages.|El teléfono no permitió los avisos. Permítalos para TOS en sus ajustes.
 stale|Changed since|تغيّر منذ ذلك|Modifié depuis|Cambió desde entonces`;
 const TT = Object.fromEntries(WORDS1.split("\n").map(l => { const [k, ...v] = l.split("|"); return [k, v]; })), LANGS = ["en", "ar", "fr", "es"];
