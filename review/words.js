@@ -158,5 +158,15 @@ bellOn|Turn on|شغّل|Activer|Activar
 bellLater|No|لا|Non|No
 bellYes|Notifications are on|الإشعارات مفعّلة|Notifications activées|Avisos activados
 bellNo|The phone did not allow notifications. Allow them for TOS in the phone’s settings.|لم يسمح الهاتف بالإشعارات. اسمح بها لتطبيق TOS في إعدادات الهاتف.|Le téléphone n’a pas autorisé les notifications. Autorisez-les pour TOS dans ses réglages.|El teléfono no permitió los avisos. Permítalos para TOS en sus ajustes.
+saved|Saved|حُفظ|Enregistré|Guardado
+limT|Limits|الحدود|Limites|Límites
+limTos|Dollars a month|دولار في الشهر|Dollars par mois|Dólares al mes
+limVid|Videos in seven days|فيديوهات في سبعة أيام|Vidéos en sept jours|Vídeos en siete días
+limD|At a limit TOS asks you first, and goes on only if you say so.|عند بلوغ حد يسألك TOS أولًا، ولا يتابع إلا بموافقتك.|À une limite, TOS vous demande d’abord et ne continue qu’avec votre accord.|Al llegar a un límite, TOS le pregunta primero y solo sigue si usted lo acepta.
+limOf|{a} of {b} this month|{a} من {b} هذا الشهر|{a} sur {b} ce mois-ci|{a} de {b} este mes
+limMonth|This goes over your monthly limit: {a} of {b} is already spent.|هذا يتجاوز حدك الشهري: أُنفق {a} من {b}.|Ceci dépasse votre limite mensuelle : {a} sur {b} sont déjà dépensés.|Esto supera su límite mensual: ya se han gastado {a} de {b}.
+limVideos|This goes over your limit of {b} videos in seven days; you have {a}.|هذا يتجاوز حد {b} فيديوهات في سبعة أيام، ولديك {a}.|Ceci dépasse votre limite de {b} vidéos en sept jours ; vous en avez {a}.|Esto supera su límite de {b} vídeos en siete días; tiene {a}.
+limGo|Make it anyway?|هل تتابع رغم ذلك؟|Continuer quand même ?|¿Continuar de todos modos?
+limAny|Make anyway|أنجزه رغم ذلك|Faire quand même|Hacer de todos modos
 stale|Changed since|تغيّر منذ ذلك|Modifié depuis|Cambió desde entonces`;
 const TT = Object.fromEntries(WORDS1.split("\n").map(l => { const [k, ...v] = l.split("|"); return [k, v]; })), LANGS = ["en", "ar", "fr", "es"];

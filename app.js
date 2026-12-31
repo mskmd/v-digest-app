@@ -59,7 +59,7 @@ let syncing = false, trouble = null;
 async function sync(loud) {
   if (syncing) return; syncing = true; asked = Date.now();
   try {
-    const idx = JSON.parse(await (await gh("contents/index.json?ref=app-data", {raw: true})).text()), have = await keys(); trouble = idx.problem || null; IDX = {runs: idx.runs, archive: idx.archive, desk: idx.desk}; keepLS("idx", IDX);
+    const idx = JSON.parse(await (await gh("contents/index.json?ref=app-data", {raw: true})).text()), have = await keys(); trouble = idx.problem || null; IDX = {runs: idx.runs, archive: idx.archive, desk: idx.desk, spent: idx.spent || {}}; keepLS("idx", IDX); try { LIM = {...LIM, ...JSON.parse(await (await gh("contents/limits.json", {raw: true})).text())}; keepLS("limits", LIM); } catch {}
     const want = (idx.runs || []).filter(r => r.at > idx.runs[0].at - 86400).slice(0, 3);
     let fresh = false;
     for (const r of want) {
@@ -199,6 +199,7 @@ function settings() {
    <label class="f">${t("token")}<small>${t("tokenD")}</small><input name="token" type="password" dir="ltr" autocomplete="off" placeholder="${cfg.token ? t("tokenNew") : "github_pat_..."}" ${cfg.token ? "" : "required"}></label><button class="btn go">${t("save")}</button>
    <label class="f">${t("lang")}<select id="lang">${Object.entries({en: "English", ar: "العربية", fr: "Français", es: "Español"}).map(([k, v]) => `<option value="${k}" ${lang === k ? "selected" : ""}>${v}</option>`).join("")}</select></label><label class="f">${t("theme")}<select id="theme"><option value="dark">${t("dark")}</option><option value="light" ${LS.theme === "light" ? "selected" : ""}>${t("lightT")}</option></select></label><label class="f">${t("colors")}<select id="skin">${["petrol", "pine", "ink", "plum", "slate", "sand", "wine"].map(k => `<option value="${k}" ${(LS.skin || "petrol") === k ? "selected" : ""}>${t("skin_" + k)}</option>`).join("")}</select></label>
    <label class="k"><span>${t("auto")}<small>${t("autoD")}</small></span><input type="checkbox" id="auto" ${cfg.auto ? "checked" : ""}></label>
+   ${cfg.token ? `<div class="f">${t("limT")}<small style="display:block">${t("limD")}</small></div><div class="two">${[["pulse", "limP"], ["media", "limM"]].map(([k, l]) => `<label class="f">${t(l)}<input data-limit="${k}" type="number" inputmode="decimal" min="0" max="999" step="1" value="${LIM[k]}"></label>`).join("")}</div>` : ""}
    <button type="button" class="btn" id="sharepicks">${t("sharePicks")}</button><button type="button" class="btn" id="refresh">${t("refresh")}</button><button type="button" class="btn" id="clear">${t("clear")}</button>
    ${c ? `<div class="tiles"><div><b>$${(c.apify + c.claude).toFixed(2)}</b><span>${t("lastCost")}</span></div>${c.credit != null ? `<div><b>$${c.credit.toFixed(2)}</b><span>${t("credit")}</span></div>` : ""}</div>` : ""}</form>`;
 }
@@ -262,8 +263,12 @@ function details(s) {
   $("#links").onclick = () => copy(s.posts.map(p => p.url).join("\n")); $("#headl").onchange = e => { const x = e.target.value.trim(); if (x) { mark(s, {ar: x}); toast(t("saved")); } }; $("#vout").onchange = e => { mark(s, {views: e.target.value}); toast(t("saved")); };
   $("#note").onchange = e => { mark(s, {note: e.target.value}); toast(t("saved")); }; $("#prod").onclick = () => { act("produced", s); history.back(); };
 }
+/* the limits of a month: at the limit it asks, and goes on only if the editor says so */
+const usdL = v => "$" + (v || 0).toFixed(2), over = (spent, more, limit) => limit == null || spent + more <= limit + .005 || confirm(t("limQ").replace("#", usdL(spent)).replace("%", "$" + limit));
+let LIM = (() => { try { return {pulse: 29, media: 8, ...JSON.parse(LS.limits || "{}")}; } catch { return {pulse: 29, media: 8}; } })();
+const thisMonth = () => dohaDay(Date.now() / 1000).slice(0, 7), pulseSpent = () => Math.max(IDX.spent?.[thisMonth()] || 0, R.filter(r => dohaDay(r.at || r.d.at).slice(0, 7) === thisMonth()).reduce((a, r) => a + (r.d.cost.apify || 0) + (r.d.cost.claude || 0), 0));
 const price = light => { const c = R.map(r => r.d).filter(d => !!d.light === light).map(d => d.cost.apify + d.cost.claude); return c.length ? "$" + (c.reduce((a, b) => a + b) / c.length).toFixed(2) : light ? "" : "$1.40"; };
-const runSheet = () => sheet(`<h2>${t("run")}</h2>${[["full", price(false)], ["light", price(true)], ["risingRun", "$0.02"]].map(([k, c]) => `<button class="opt" data-run="${k === "risingRun" ? "rising" : k}"><b>${t(k)}</b><b>${c}</b><small>${t(k + "D")}</small></button>`).join("")}<label class="k">${t("mail")}<input type="checkbox" id="mail" ${cfg.mail ? "checked" : ""}></label>`);
+const runSheet = () => sheet(`<h2>${t("run")}</h2>${[["full", price(false)], ["light", price(true)], ["risingRun", "$0.02"]].map(([k, c]) => `<button class="opt" data-run="${k === "risingRun" ? "rising" : k}"><b>${t(k)}</b><b>${c}</b><small>${t(k + "D")}</small></button>`).join("")}<p class="${pulseSpent() >= .8 * LIM.pulse ? "bad" : "dim"}">${t("limOf").replace("#", usdL(pulseSpent())).replace("%", "$" + LIM.pulse)}</p><label class="k">${t("mail")}<input type="checkbox" id="mail" ${cfg.mail ? "checked" : ""}></label>`);
 const tuneSheet = () => sheet(`<input type="search" id="q" placeholder="${t("search")}" value="${esc(F.q)}"><label class="f">${t("scope1")}<select data-pick="scope">${opts({day: t("day"), week: t("week"), ...Object.fromEntries((IDX.runs || []).map(r => [r.at, day(r.at)]))}, F.scope)}</select></label><div class="two"><select data-pick="f.plat" aria-label="${t("platform")}">${opts({"": t("allPl"), ...NAME}, F.plat)}</select><select data-pick="f.age">${opts({0: t("any"), 12: `${t("under")} 12 ${t("h")}`, 24: `${t("under")} 24 ${t("h")}`, 36: `${t("under")} 36 ${t("h")}`}, F.age)}</select><select data-pick="f.shape">${opts({"": t("shape"), ...Object.fromEntries([...new Set(stories().map(s => s.shape).filter(Boolean))].sort().map(k => [k, shapeName(k)]))}, F.shape)}</select><select data-pick="f.status">${opts({"": t("status"), picked: t("picked"), produced: t("produced"), skipped: t("skipped")}, F.status)}</select></div>${["fresh", "moment", "notours", "clean"].map(k => `<label class="k">${t(k === "fresh" ? "newOnly" : k)}<input type="checkbox" data-f="${k}" ${F[k] ? "checked" : ""}></label>`).join("")}<label class="f"><select id="sort">${["rank", "total", "speed", "age", "spread", "reach"].map(k => `<option value="${k}" ${F.sort === k ? "selected" : ""}>${t(k === "spread" || k === "reach" ? k : "sort_" + k)}</option>`).join("")}</select></label><button class="btn go" data-back>${t("close")}</button>`);
 
 /* ---------- runs ---------- */
@@ -304,7 +309,7 @@ document.addEventListener("click", async e => {
   if (d.sec) { F.sec = d.sec; scrollTo(0, 0); return videos(); }
   if (d.rf) { rf = d.rf; const y = scrollY; results(); return scrollTo(0, y); }
   if (await deskClick(b, d)) return;
-  if (d.run) { if (!$("#sheet").hidden) history.back(); return start(d.run); }
+  if (d.run) { if (d.run !== "rising" && !over(pulseSpent(), +price(d.run === "light").slice(1) || 1.9, LIM.pulse)) return; if (!$("#sheet").hidden) history.back(); return start(d.run); }
   if (b.id === "run") return job ? toast(t("busy")) : cfg.token ? runSheet() : (tab = "settings", draw());
   if (b.id === "tune") return tuneSheet();
   if (b.id === "reset") { Object.assign(F, {scope: "day", plat: "", age: 0, shape: "", moment: false, status: "", q: "", fresh: false, notours: false, clean: false, sort: "rank"}); return videos(); }
