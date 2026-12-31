@@ -6,14 +6,15 @@ const http = u => /^https:\/\//.test(u || "") ? u : "#", LS = localStorage;
 const cfg = {get owner() { return LS.gh_owner || ""; }, get repo() { return LS.gh_repo || ""; }, get token() { return LS.gh_token || ""; }, get auto() { return LS.auto !== "no"; }, get mail() { return LS.mail !== "no"; }};
 if (!LS.gloss) { LS.gloss = "1"; LS.removeItem("skin"); }          /* the new design is shown once to everyone; another colour set can be chosen again */
 let lang = LS.lang || "en", tab = "videos", R = [], rise = {items: []}, RES = null, rm = "", rf = "wins", marks = JSON.parse(LS.marks || "{}"), dirty = LS.dirty === "1", job = null, feed = [], quiet = LS.sound !== "on", asked = 0;
-const F = {sec: "all", q: "", fresh: false, notours: false, clean: false, sort: "rank"};
-const t = k => WORDS[lang][k] ?? k, ORDER = ["instagram", "tiktok", "facebook", "x"], NAME = {instagram: "Instagram", tiktok: "TikTok", facebook: "Facebook", x: "X"};
+const F = {scope: "day", plat: "", age: 0, shape: "", moment: false, status: "", sec: "all", q: "", fresh: false, notours: false, clean: false, sort: "rank"};
+const t = k => { const x = WORDS[lang][k] ?? k; return typeof x === "string" && x.includes("{") ? x.replace("{ana}", ABOUT?.ana || "").replace("{org}", ABOUT?.org?.[lang] || "") : x; }, ORDER = ["instagram", "tiktok", "facebook", "x"], NAME = {instagram: "Instagram", tiktok: "TikTok", facebook: "Facebook", x: "X"};
 const ICON = {instagram: "M7 2h10a5 5 0 015 5v10a5 5 0 01-5 5H7a5 5 0 01-5-5V7a5 5 0 015-5zm0 2a3 3 0 00-3 3v10a3 3 0 003 3h10a3 3 0 003-3V7a3 3 0 00-3-3H7zm5 3a5 5 0 110 10 5 5 0 010-10zm0 2a3 3 0 100 6 3 3 0 000-6zm5.300-3.500a1.200 1.200 0 110 2.400 1.200 1.200 0 010-2.400z",
  tiktok: "M16.500 2h-3.400v13.300a2.700 2.700 0 11-2.700-2.700c.3 0 .5 0 .8.1V9.200a6.200 6.200 0 105.300 6.100V8.600a7.600 7.600 0 004.300 1.300V6.500a4.300 4.300 0 01-4.300-4.500z",
  facebook: "M22 12a10 10 0 10-11.600 9.900v-7H7.900V12h2.500V9.800c0-2.500 1.500-3.900 3.800-3.900 1.100 0 2.200.2 2.200.2v2.500h-1.300c-1.200 0-1.600.8-1.600 1.600V12h2.800l-.4 2.900h-2.300v7A10 10 0 0022 12z",
+ youtube: "M21.600 7.200a2.500 2.500 0 00-1.800-1.800C18.200 5 12 5 12 5s-6.200 0-7.800.4A2.500 2.500 0 002.400 7.200 26 26 0 002 12a26 26 0 00.4 4.800 2.500 2.500 0 001.800 1.800C5.800 19 12 19 12 19s6.200 0 7.800-.4a2.500 2.500 0 001.800-1.800A26 26 0 0022 12a26 26 0 00-.4-4.800zM10 15V9l5.200 3z",
  x: "M17.700 3h3.100l-6.700 7.700L22 21h-6.200l-4.800-6.300L5.400 21H2.300l7.200-8.200L2 3h6.300l4.400 5.800L17.700 3zm-1.100 16.200h1.700L7.500 4.700H5.600l11 14.500z"};
-const ic = p => `<svg class="p ${p}" viewBox="0 0 24 24" role="img" aria-label="${NAME[p]}"><path d="${ICON[p]}"/></svg>`, li = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const L = {videos: "M4 4h7v16H4zM15 4h5v7h-5zM15 15h5v5h-5z", rising: "M3 17l6-6 4 4 8-9M15 6h6v6", results: "M4 20v-7M9.300 20V4.500M14.700 20v-9.500M20 20V8", settings: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4", pick: "M6 4.500h12v16l-6-4.500-6 4.500z", skip: "M6 6l12 12M18 6L6 18", share: "M12 15V3M8 7l4-4 4 4M5 12v8h14v-8", copy: "M9 9h11v11H9zM5 15H4V4h11v1", open: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6", details: "M12 11v6M12 7.500v.1M12 3a9 9 0 100 18 9 9 0 000-18z", tune: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4", mute: "M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6", loud: "M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 010 6M19.500 6.500a8 8 0 010 11"};
+const ic = p => `<svg class="p ${p}" viewBox="0 0 24 24" role="img" aria-label="${RNET[p]}"><path d="${ICON[p]}"/></svg>`, li = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const L = {saved: "M6 4.500h12v16l-6-4.500-6 4.500z", more: "M5 12h.01M12 12h.01M19 12h.01", videos: "M4 4h7v16H4zM15 4h5v7h-5zM15 15h5v5h-5z", rising: "M3 17l6-6 4 4 8-9M15 6h6v6", results: "M4 20v-7M9.300 20V4.500M14.700 20v-9.500M20 20V8", settings: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4", pick: "M6 4.500h12v16l-6-4.500-6 4.500z", skip: "M6 6l12 12M18 6L6 18", share: "M12 15V3M8 7l4-4 4 4M5 12v8h14v-8", copy: "M9 9h11v11H9zM5 15H4V4h11v1", open: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6", details: "M12 11v6M12 7.500v.1M12 3a9 9 0 100 18 9 9 0 000-18z", tune: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4", mute: "M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6", loud: "M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 010 6M19.500 6.500a8 8 0 010 11"};
 const n = v => v >= 1e6 ? (v / 1e6).toFixed(v >= 1e8 ? 0 : 1) + "M" : v >= 1e3 ? Math.round(v / 1e3) + "K" : String(v || 0);
 const flag = c => /^[A-Z]{2}$/.test(c || "") ? String.fromCodePoint(...[...c].map(x => 127397 + x.charCodeAt())) : "";
 const loc = () => ({ar: "ar-EG-u-nu-latn", fr: "fr", es: "es"}[lang] || "en-GB"), tx = (s, k) => s.tr?.[lang]?.[k] || s[k] || "";
@@ -58,23 +59,20 @@ let syncing = false, trouble = null;
 async function sync(loud) {
   if (syncing) return; syncing = true; asked = Date.now();
   try {
-    const idx = JSON.parse(await (await gh("contents/index.json?ref=app-data", {raw: true})).text()), have = await keys(); trouble = idx.problem || null;
+    const idx = JSON.parse(await (await gh("contents/index.json?ref=app-data", {raw: true})).text()), have = await keys(); trouble = idx.problem || null; IDX = {runs: idx.runs, archive: idx.archive, desk: idx.desk}; keepLS("idx", IDX);
     const want = (idx.runs || []).filter(r => r.at > idx.runs[0].at - 86400).slice(0, 3);
     let fresh = false;
     for (const r of want) {
       if (have.includes("run:" + r.at)) continue;
       if (!R.length) $("#main").innerHTML = `<div class="empty">${t("getting")}</div>`;
-      let z; try { z = await unzip(await gh(`contents/phone/${+r.at}.zip?ref=app-data`, {raw: true})); } catch (e) { if (e.code === 404) continue; throw e; }
-      const d = JSON.parse(await z["run.json"].text()), pics = {};
-      for (const k in z) if (/^[0-9a-f]{16}\.jpg$/.test(k)) pics[k.slice(0, 16)] = z[k].slice(0, z[k].size, "image/jpeg");
-      await put("run:" + r.at, {d, pics}); fresh = true;
+      try { await fetchRun(r.at); } catch (e) { if (e.code === 404) continue; throw e; } fresh = true;
     }
-    for (const k of have) if (k.startsWith("run:") && !want.some(r => k === "run:" + r.at)) await del(k);
+    for (const k of have) if (k.startsWith("run:") && !want.some(r => k === "run:" + r.at) && !(+k.slice(4) > Date.now() / 1000 - 15 * 86400 && (idx.runs || []).some(r => k === "run:" + r.at))) await del(k);
     if ((idx.rising || 0) !== rise.at) { rise = JSON.parse(await (await gh("contents/rising.json?ref=app-data", {raw: true})).text()); await put("rising", rise); fresh = true; }
     if ((idx.results || 0) > (RES?.stamp || 0)) { RES = {...JSON.parse(await (await gh("contents/results.json?ref=app-data", {raw: true})).text()), stamp: idx.results}; await put("results", RES); fresh = true; }
     try {                                                            /* the counts made with Check now on a Mac */
       const L = JSON.parse(await (await gh("contents/live_results.json?ref=app-marks", {raw: true})).text());
-      if (RES && L.at > (RES.live || 0)) { const by = Object.fromEntries(RES.posts.map(p => [p.k, p])); for (const p of L.posts) by[p.k] = by[p.k] ? {...by[p.k], v: p.v, seen: p.seen || 0} : p; RES = {...RES, posts: Object.values(by), live: L.at, at: L.at}; await put("results", RES); fresh = true; }
+      if (RES && L.at > (RES.live || 0)) { const by = Object.fromEntries(RES.posts.map(p => [p.k, p])); for (const p of L.posts) by[p.k] = {...by[p.k], ...p, ...(by[p.k]?.had ? {had: by[p.k].had} : {}), tk: p.seen || 0}; RES = {...RES, posts: Object.values(by), live: L.at, at: L.at}; await put("results", RES); fresh = true; }
     } catch {}
     await syncMarks(); if (fresh || !R.length) await load();
     if ($("#feed").hidden) draw(); else head();
@@ -109,8 +107,10 @@ function mark(s, d) {
 const mk = s => Object.assign({}, ...(s.posts || [s]).map(p => marks[p.k]).filter(Boolean).sort((a, b) => (a.t || 0) - (b.t || 0))), st = s => { const m = mk(s); return m.status === "picked" && (m.at || m.t || 0) < Date.now() / 1000 - 7 * 86400 ? "" : m.status || ""; };          /* a saved story stays for seven days */
 
 /* ---------- stories ---------- */
+/* the runs that are shown: the last day, the last week, or one run */
+function scoped() { const now = Date.now() / 1000; if (/^\d+$/.test(F.scope)) { const x = R.filter(r => r.d.at === +F.scope); if (x.length) return x; } const x = R.filter(r => r.d.at > (F.scope === "week" ? now - 7 * 86400 : (R[0]?.d.at || 0) - 86400)); return x.length ? x.slice(0, F.scope === "week" ? 99 : 3) : R.slice(0, 1); }
 function stories() {
-  const seen = new Set(), out = [], fresh = {}, readAt = {}, w = R[0]?.d.fc, now = Date.now() / 1000;            /* newest run first; it also brings new view counts for stories shown earlier */
+  const R = scoped(), seen = new Set(), out = [], fresh = {}, readAt = {}, w = R[0]?.d.fc, now = Date.now() / 1000;            /* newest run first; it also brings new view counts for stories shown earlier */
   for (const r of R) {
     for (const s of r.d.stories) {
       if (s.posts.some(p => seen.has(p.k))) continue; s.posts.forEach(p => seen.add(p.k)); s.k = s.posts[0].k; s.clips = r.d.clips; if (isOld(s)) s.sec = "old";
@@ -121,7 +121,7 @@ function stories() {
   }
   return out.sort((a, b) => b.rank - a.rank);
 }
-const leftOut = () => { const seen = new Set(stories().flatMap(s => s.posts.map(p => p.k))); return R.flatMap(r => r.d.left.map(p => single(p, r.d.clips))).filter(s => !seen.has(s.k) && seen.add(s.k)); };
+const leftOut = () => { const seen = new Set(stories().flatMap(s => s.posts.map(p => p.k))); return scoped().flatMap(r => r.d.left.map(p => single(p, r.d.clips))).filter(s => !seen.has(s.k) && seen.add(s.k)); };
 const single = (p, clips) => ({k: p.k, tr: p.tr, ar: p.ar || "", en: p.en, sec: "left", score: p.score, total: p.views, age: Math.max(0, (Date.now() / 1000 - p.t) / 3600), speed: p.speed ?? Math.round(p.views / Math.max(1, (Date.now() / 1000 - p.t) / 3600)), pages: 1, arab_pages: 1, chk: p.chk || "", old: p.old, bad: p.bad, cc: p.cc || "", arab: p.arab, shows: "", rank: 0, posts: [p], clips, hist: p.hist, chance: p.chance, state: p.state, was: p.was, checked: p.checked, t: p.t});
 const risers = () => rise.items.map(x => single(x, R[0]?.d.clips || []));
 /* how old the video itself is: the moment it was first seen online, not the moment of this post */
@@ -132,10 +132,11 @@ const isOld = s => s.old?.sure === "yes";
 const title = s => mk(s).ar || s.ar || s.en || s.posts[0].text;
 function pickList() {
   let l = F.sec === "left" ? leftOut() : F.sec === "picked" ? [...stories(), ...risers(), ...leftOut()].filter((s, i, a) => ["picked", "produced"].includes(st(s)) && a.findIndex(x => x.k === s.k) === i) : stories().filter(s => F.sec === "all" ? s.sec !== "old" || F.q : s.sec === F.sec);
-  if (F.sec !== "picked") l = l.filter(s => st(s) !== "skipped");
+  if (/^https?:\/\//.test(F.q)) { const code = u => (u.match(/\/(?:reel|reels|p|video|videos|status|v)\/(?:[^/]*[a-z][^/]*\/)?([\w-]+)\/?(?:[?#]|$)/) || u.match(/[?&]v=([\w-]+)/) || [])[1], c = code(F.q); return [...stories(), ...risers(), ...leftOut()].filter(s => s.posts.some(p => c && code(p.url) === c)).slice(0, 1); }
+  if (F.sec !== "picked") l = l.filter(s => F.status ? st(s) === F.status : st(s) !== "skipped"); if (F.plat) l = l.filter(s => s.posts.some(p => p.platform === F.plat)); if (F.age) l = l.filter(s => s.age <= F.age); if (F.shape) l = l.filter(s => s.shape === F.shape); if (F.moment) l = l.filter(s => s.moment === "yes");
   if (F.fresh) l = l.filter(s => !s.arab_pages); if (F.notours) l = l.filter(s => !s.ours); if (F.clean) l = l.filter(s => !s.chk);
   if (F.q) { const q = F.q.toLowerCase(); l = l.filter(s => (title(s) + s.en + s.cc + s.posts.map(p => p.page + p.text).join(" ")).toLowerCase().includes(q)); }
-  const by = {rank: null, total: (a, b) => b.total - a.total, speed: (a, b) => b.speed - a.speed, age: (a, b) => a.age - b.age}[F.sort]; return by ? [...l].sort(by) : l;
+  const by = {rank: null, total: (a, b) => b.total - a.total, speed: (a, b) => b.speed - a.speed, age: (a, b) => a.age - b.age, spread: (a, b) => b.pages - a.pages, reach: (a, b) => (b.reach || 0) - (a.reach || 0)}[F.sort]; return by ? [...l].sort(by) : l;
 }
 
 /* ---------- pieces ---------- */
@@ -160,16 +161,16 @@ function head() {
   document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr"; document.documentElement.dataset.theme = LS.theme || "dark"; document.documentElement.dataset.skin = LS.skin || "petrol"; $("meta[name=theme-color]").content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(); document.body.classList.toggle("on", !!job);
   $("#run").textContent = job ? t("running") : t("run"); $("#when").textContent = R.length ? ago(R[0].d.at) : cfg.token ? t("never") : ""; $("#stop").textContent = t("stop");
   const hot = rise.items.filter(x => (x.state === "up" || x.state === "in") && !x.bad && marks[x.k]?.status !== "skipped").length;
-  $("#nav").innerHTML = ["videos", "rising", "results", "settings"].map(k => `<button data-tab="${k}" aria-selected="${tab === k}">${li(L[k])}${t(k)}${k === "rising" && hot ? `<small>${hot}</small>` : ""}</button>`).join("");
+  $("#nav").innerHTML = ["videos", "saved", "rising", "results", "more"].map(k => `<button data-tab="${k}" aria-selected="${tab === k}">${li(L[k])}${t({saved: "saved1", more: "more1"}[k] || k)}${k === "saved" && savedKeys().length ? `<small class="calm">${savedKeys().length}</small>` : k === "rising" && hot ? `<small>${hot}</small>` : ""}</button>`).join("");
   $("#prog").hidden = !job;
   if (job) { const m = (Date.now() - job.t0) / 60000, whole = {rising: 2, light: 11, full: 14}[job.kind] || 14; $("#prog i").style.width = Math.max(3, Math.min(96, m / whole * 100)) + "%"; $("#prog span").textContent = `${t(job.kind === "rising" ? "risingRun" : job.kind || "running")}, ${Math.floor(m)} ${t("min")}`; }
 }
-function draw() { head(); ({videos, rising, results, settings})[tab](); }
+function draw() { if (tab === "settings") { tab = "more"; more = "settings"; } if (tab !== "results") REP = null; document.body.classList.toggle("rep", !!REP); head(); ({videos, saved: savedTab, rising, results, more: moreTab})[tab](); }
 function videos() {
-  const set = F.q || F.fresh || F.notours || F.clean || F.sort !== "rank", keep = $(".chips")?.scrollLeft || 0;
+  const set = F.scope !== "day" || F.plat || F.age || F.shape || F.moment || F.status || F.q || F.fresh || F.notours || F.clean || F.sort !== "rank", keep = $(".chips")?.scrollLeft || 0;
   feed = pickList();
-  $("#main").innerHTML = `<div class="chips"><button class="tune ${set ? "set" : ""}" id="tune" aria-label="${t("search")}">${li(L.tune)}</button>${["all", "top", "arab", "world", "more", "old", "picked", "left"].map(k => `<button data-sec="${k}" aria-pressed="${F.sec === k}">${t(k)}</button>`).join("")}</div>` +
-    (feed.length ? (F.sec === "all" && !F.q && F.sort === "rank" && feed.length > 4 ? hero(feed[0]) + `<div class="grid">${feed.map((s, i) => i ? card(s, i) : "").join("")}</div>` : `<div class="grid">${feed.map(card).join("")}</div>`) : `<div class="empty">${R.length ? (F.sec === "picked" ? t("noPicks") : t("nothing")) : t("none")}${set ? `<button id="reset">${t("reset")}</button>` : ""}</div>`);
+  $("#main").innerHTML = `<div class="chips"><button class="tune ${set ? "set" : ""}" id="tune" aria-label="${t("search")}">${li(L.tune)}</button>${["all", "top", "arab", "world", "more", "old", "left"].map(k => `<button data-sec="${k}" aria-pressed="${F.sec === k}">${t(k)}</button>`).join("")}</div>` +
+    (feed.length ? (F.sec === "all" && !F.q && F.sort === "rank" && feed.length > 4 ? hero(feed[0]) + `<div class="grid">${feed.map((s, i) => i ? card(s, i) : "").join("")}</div>` : `<div class="grid">${feed.map(card).join("")}</div>`) : `<div class="empty">${R.length ? (/^https?:/.test(F.q) ? t("linkNo") : F.sec === "picked" ? t("noPicks") : t("nothing")) : t("none")}${set ? `<button id="reset">${t("reset")}</button>` : ""}</div>`);
   $(".chips").scrollLeft = keep;
 }
 function rising() {
@@ -184,28 +185,12 @@ const bare = x => x.replace(/\s*#\S+/g, "").trim(), ofMonth = () => (RES?.posts 
 let rs = "views";
 const RSORT = {views: (a, b) => b.v - a.v, least: (a, b) => a.v - b.v, newest: (a, b) => b.t - a.t, oldest: (a, b) => a.t - b.t, kind: (a, b) => (t("shapes")[a.s] || "").localeCompare(t("shapes")[b.s] || "", lang) || b.v - a.v,
   missed: (a, b) => ["miss", "low", "after", "first", "early"].indexOf(fate(a)) - ["miss", "low", "after", "first", "early"].indexOf(fate(b)) || b.v - a.v};
-function results() {
-  if (!RES?.posts?.length) return $("#main").innerHTML = `<div class="empty">${t("resNone")}</div>`;
-  const ms = [...new Set(RES.posts.map(p => monthOf(p.t)))].sort().reverse(); if (!ms.includes(rm)) rm = ms[0];
-  const P = ofMonth(), W = P.filter(p => p.v >= RES.win), asked = W.filter(p => "had" in p), l = [...(rf === "wins" ? W : P)].sort(RSORT[rs]), tile = (b, x) => `<div><b>${b}</b><span>${x}</span></div>`;
-  $("#main").innerHTML = `<div class="pad"><p>${t("resIntro")}</p><select id="rmonth" aria-label="${t("month1")}">${ms.map(m => `<option value="${m}" ${m === rm ? "selected" : ""}>${monthName(m)}</option>`).join("")}</select>
-   <div class="tiles">${tile(W.length, t("rWins"))}${tile(P.length, t("rPub"))}${tile(P.length ? Math.round(W.length / P.length * 100) + "%" : "-", t("rRate"))}${tile(asked.length ? `${asked.filter(p => p.had?.length).length} / ${asked.length}` : "-", t("rHad"))}</div><button class="btn" id="rshare">${t("report")}</button><span class="dim">${t("readAt")} ${ago(RES.at)}</span></div>
-   <div class="chips">${[["wins", W], ["all", P]].map(([k, x]) => `<button data-rf="${k}" aria-pressed="${rf === k}">${t("rf_" + k)} ${x.length}</button>`).join("")}<select id="rsort" aria-label="${t("s_sort")}">${Object.keys(RSORT).map(k => `<option value="${k}" ${k === rs ? "selected" : ""}>${t("s_" + k)}</option>`).join("")}</select></div>
-   <div class="pad"><section class="box">${l.map(p => `<a class="hit" target="_blank" rel="noreferrer" href="${esc(http(p.url))}">${p.c && rf === "wins" ? `<img alt="" data-cover="${esc(p.k)}">` : "<i></i>"}<span><strong dir="rtl">${esc(bare(p.x))}</strong><b class="${p.v >= RES.win ? "good" : ""}">${n(p.v)}</b> <small>${day(p.t)}, ${t("shapes")[p.s] || ""}${fate(p) === "early" ? "" : `<br><em class="${{first: "good", miss: "bad"}[fate(p)] || ""}">${t("w_" + fate(p))}</em>`}</small></span></a>`).join("") || `<div class="empty">${t("resNone1")}</div>`}</section></div>`;
-  covers();
-}
 async function covers() {                             /* one after the other, and kept on the phone */
   for (const e of $$("[data-cover]")) {
     const k = e.dataset.cover; if (!e.isConnected || !/^[0-9a-f]{16}$/.test(k)) continue;
     let b = await get("cover:" + k); if (!b) try { b = await gh(`contents/covers/${k}.jpg?ref=app-data`, {raw: true}); b = b.slice(0, b.size, "image/jpeg"); await put("cover:" + k, b); } catch { continue; }
     const u = URL.createObjectURL(b); e.onload = () => URL.revokeObjectURL(u); e.src = u;
   }
-}
-async function shareReport() {
-  const c = x => `"${String(x).replace(/^[=+@-]/, "'$&").replace(/"/g, '""')}"`, rows = [[t("story"), t("date"), t("views"), t("kind"), "Pulse", "URL"], ...ofMonth().map(p => [bare(p.x), new Date((p.t + 10800) * 1000).toISOString().slice(0, 10), p.v, t("shapes")[p.s] || p.s, t("w_" + fate(p)), p.url])];
-  const f = new File(["\ufeff" + rows.map(r => r.map(c).join(",")).join("\r\n")], `Pulse_${rm}.csv`, {type: "text/csv"});
-  if (navigator.canShare?.({files: [f]})) { try { await navigator.share({files: [f]}); return; } catch (e) { if (e.name === "AbortError") return; } }
-  const a = document.createElement("a"), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 20000);
 }
 function settings() {
   const d = R[0]?.d, c = d?.cost;
@@ -258,7 +243,7 @@ function act(a, s, box) {
   if (a === "share") return share(`${title(s)}\n${s.posts[0].url}`);
   if (a === "open") return window.open(http(s.posts[0].url), "_blank", "noreferrer");
   if (a === "details") return details(s);
-  const want = {pick: "picked", skip: "skipped", produced: "produced"}[a], now = st(s) === want ? "" : want; mark(s, {status: now, ...(now === "picked" ? {at: Math.floor(Date.now() / 1000)} : {})}); navigator.vibrate?.(12); toast(now ? t({picked: "pickedT", skipped: "skippedT", produced: "produced"}[now]) : t("undone"));
+  const want = {pick: "picked", skip: "skipped", produced: "produced"}[a], now = st(s) === want ? "" : want; mark(s, {status: now, snap: undefined, ...(now === "picked" ? {at: Math.floor(Date.now() / 1000), ...(s.hist ? {snap: (({k, cover, video, ...x}) => x)(rise.items.find(x => x.k === s.k) || {})} : {})} : {})}); navigator.vibrate?.(12); toast(now ? t({picked: "pickedT", skipped: "skippedT", produced: "produced"}[now]) : t("undone"));
   if (box) { const b = $("[data-act=pick]", box); b.className = st(s) === "picked" ? "on" : ""; b.innerHTML = li(L.pick) + t(st(s) === "picked" ? "unpick" : "pick"); if (now === "skipped") box.nextElementSibling?.scrollIntoView({behavior: "smooth"}); }
 }
 
@@ -270,15 +255,16 @@ function details(s) {
   sheet(`<h2 dir="auto" style="font-size:19px;line-height:1.5;text-align:right">${esc(title(s))}</h2><div class="facts"><div><b>${n(s.total)}</b><span>${t("views")}</span></div><div><b>${n(s.speed)}</b><span>${t("perHour")}</span></div>${s.score ? `<div><b>${s.score}</b><span>${t("score")}</span></div>` : ""}</div>${odds(s) ? `<p>${odds(s)}</p>` : ""}
    ${s.ours ? `<div class="alert done"><h2>${t("ours")}</h2><p>${n(s.ours.views)}, ${ago(s.ours.t)}. <a target="_blank" rel="noreferrer" href="${esc(http(s.ours.url))}">${t("see")}</a></p></div>` : ""}
    ${s.chk ? `<div class="alert ${isOld(s) ? "old" : ""}"><h2>${t("checkT")}</h2><p dir="auto">${esc(tx(s, "chk"))}</p>${s.old ? `<p>${t("oldT").replace("{n}", s.old.days)}. ${s.old.url ? `<a target="_blank" rel="noreferrer" href="${esc(http(s.old.url))}">${t("see")}</a>` : ""}</p>` : ""}</div>` : ""}
-   ${s.shows ? `<h2>${t("shows")}</h2><p dir="auto">${esc(tx(s, "shows"))}</p>` : ""}${s.hist ? line(s) : ""}
+   ${s.shows ? `<h2>${t("shows")}</h2><p dir="auto">${esc(tx(s, "shows"))}</p>${s.moment ? `<p class="dim">${t({yes: "momentYes", partly: "momentPartly"}[s.moment] || "momentNo")}</p>` : ""}` : ""}${s.hist ? line(s) : ""}
    ${origin(s)}<h2>${t("posted")}</h2><div class="who">${s.posts.map(x => `${ic(x.platform)}<a dir="ltr" target="_blank" rel="noreferrer" href="${esc(http(x.url))}">${esc(x.page)}</a><span>${n(x.views)}</span>`).join("")}</div>
-   <label class="f">${t("note")}<textarea id="note" rows="3" placeholder="${t("noteP")}">${esc(m.note)}</textarea></label><button class="btn" id="prod">${t("produced")}${st(s) === "produced" ? " ✓" : ""}</button>
+   <button class="btn" id="links">${t("copyL")}</button><label class="f">${t("editH")}<textarea id="headl" rows="2" dir="auto">${esc(title(s))}</textarea></label><label class="f">${t("note")}<textarea id="note" rows="3" placeholder="${t("noteP")}">${esc(m.note)}</textarea></label><label class="f">${t("outcome")}<input id="vout" inputmode="numeric" value="${esc(m.views || "")}"></label><button class="btn" id="prod">${t("produced")}${st(s) === "produced" ? " ✓" : ""}</button>
    <h2>${t("caption")}</h2><p dir="auto" class="dim">${esc(p.text)}</p>`);
+  $("#links").onclick = () => copy(s.posts.map(p => p.url).join("\n")); $("#headl").onchange = e => { const x = e.target.value.trim(); if (x) { mark(s, {ar: x}); toast(t("saved")); } }; $("#vout").onchange = e => { mark(s, {views: e.target.value}); toast(t("saved")); };
   $("#note").onchange = e => { mark(s, {note: e.target.value}); toast(t("saved")); }; $("#prod").onclick = () => { act("produced", s); history.back(); };
 }
 const price = light => { const c = R.map(r => r.d).filter(d => !!d.light === light).map(d => d.cost.apify + d.cost.claude); return c.length ? "$" + (c.reduce((a, b) => a + b) / c.length).toFixed(2) : light ? "" : "$1.40"; };
 const runSheet = () => sheet(`<h2>${t("run")}</h2>${[["full", price(false)], ["light", price(true)], ["risingRun", "$0.02"]].map(([k, c]) => `<button class="opt" data-run="${k === "risingRun" ? "rising" : k}"><b>${t(k)}</b><b>${c}</b><small>${t(k + "D")}</small></button>`).join("")}<label class="k">${t("mail")}<input type="checkbox" id="mail" ${cfg.mail ? "checked" : ""}></label>`);
-const tuneSheet = () => sheet(`<input type="search" id="q" placeholder="${t("search")}" value="${esc(F.q)}">${["fresh", "notours", "clean"].map(k => `<label class="k">${t(k === "fresh" ? "newOnly" : k)}<input type="checkbox" data-f="${k}" ${F[k] ? "checked" : ""}></label>`).join("")}<label class="f"><select id="sort">${["rank", "total", "speed", "age"].map(k => `<option value="${k}" ${F.sort === k ? "selected" : ""}>${t("sort_" + k)}</option>`).join("")}</select></label><button class="btn go" data-back>${t("close")}</button>`);
+const tuneSheet = () => sheet(`<input type="search" id="q" placeholder="${t("search")}" value="${esc(F.q)}"><label class="f">${t("scope1")}<select data-pick="scope">${opts({day: t("day"), week: t("week"), ...Object.fromEntries((IDX.runs || []).map(r => [r.at, day(r.at)]))}, F.scope)}</select></label><div class="two"><select data-pick="f.plat" aria-label="${t("platform")}">${opts({"": t("allPl"), ...NAME}, F.plat)}</select><select data-pick="f.age">${opts({0: t("any"), 12: `${t("under")} 12 ${t("h")}`, 24: `${t("under")} 24 ${t("h")}`, 36: `${t("under")} 36 ${t("h")}`}, F.age)}</select><select data-pick="f.shape">${opts({"": t("shape"), ...Object.fromEntries([...new Set(stories().map(s => s.shape).filter(Boolean))].sort().map(k => [k, shapeName(k)]))}, F.shape)}</select><select data-pick="f.status">${opts({"": t("status"), picked: t("picked"), produced: t("produced"), skipped: t("skipped")}, F.status)}</select></div>${["fresh", "moment", "notours", "clean"].map(k => `<label class="k">${t(k === "fresh" ? "newOnly" : k)}<input type="checkbox" data-f="${k}" ${F[k] ? "checked" : ""}></label>`).join("")}<label class="f"><select id="sort">${["rank", "total", "speed", "age", "spread", "reach"].map(k => `<option value="${k}" ${F.sort === k ? "selected" : ""}>${t(k === "spread" || k === "reach" ? k : "sort_" + k)}</option>`).join("")}</select></label><button class="btn go" data-back>${t("close")}</button>`);
 
 /* ---------- runs ---------- */
 const WF = "actions/workflows/run.yml";
@@ -314,24 +300,24 @@ document.addEventListener("click", async e => {
   if ("close" in d || "back" in d) return history.back();
   if ("sound" in d) { quiet = !quiet; LS.sound = quiet ? "off" : "on"; b.innerHTML = li(quiet ? L.mute : L.loud); $$("#feed video").forEach(v => v.muted = quiet); return; }
   if (d.i) return openFeed(+d.i);
-  if (d.tab) { tab = d.tab; scrollTo(0, 0); return draw(); }
+  if (d.tab) { tab = d.tab; REP = null; scrollTo(0, 0); return draw(); }
   if (d.sec) { F.sec = d.sec; scrollTo(0, 0); return videos(); }
   if (d.rf) { rf = d.rf; const y = scrollY; results(); return scrollTo(0, y); }
-  if (b.id === "rshare") return shareReport();
+  if (await deskClick(b, d)) return;
   if (d.run) { if (!$("#sheet").hidden) history.back(); return start(d.run); }
   if (b.id === "run") return job ? toast(t("busy")) : cfg.token ? runSheet() : (tab = "settings", draw());
   if (b.id === "tune") return tuneSheet();
-  if (b.id === "reset") { Object.assign(F, {q: "", fresh: false, notours: false, clean: false, sort: "rank"}); return videos(); }
+  if (b.id === "reset") { Object.assign(F, {scope: "day", plat: "", age: 0, shape: "", moment: false, status: "", q: "", fresh: false, notours: false, clean: false, sort: "rank"}); return videos(); }
   if (b.id === "stop") return sheet(`<h2>${t("stopQ")}</h2><button class="btn stop" id="stopyes">${t("stopYes")}</button><button class="btn" data-back>${t("keepOn")}</button>`);
   if (b.id === "stopyes") { history.back(); try { if (job?.id) await gh(`actions/runs/${job.id}/cancel`, {method: "POST"}); toast(t("stopped")); } catch (x) { toast(why(x), 4000); } return; }
-  if (b.id === "sharepicks") { const l = [...stories(), ...risers(), ...leftOut()].filter((s, i, a) => st(s) === "picked" && a.findIndex(x => x.k === s.k) === i); return l.length ? share(l.map(s => `${title(s)}\n${s.posts[0].url}`).join("\n\n")) : toast(t("noPicks")); }
+  if (b.id === "sharepicks") { const l = savedList().filter(s => s.posts.length); return l.length ? share(l.map(s => `${title(s)}\n${s.posts[0].url}`).join("\n\n")) : toast(t("noPicks")); }
   if (b.id === "refresh") { b.disabled = true; try { await (await navigator.serviceWorker?.getRegistration())?.update(); } catch { b.disabled = false; return toast(t("offline")); } sessionStorage.fresh = 1; return location.reload(); }
   if (b.id === "clear") { for (const k of await keys()) await del(k); R = []; RES = null; rise = {items: []}; toast(t("cleared")); return draw(); }
 });
-document.addEventListener("submit", async e => { e.preventDefault(); const f = new FormData(e.target), m = String(f.get("repo")).trim().replace(/^https:\/\/github\.com\//, "").match(/^([\w.-]+)\/([\w.-]+)$/); if (!m) return toast(t("e404")); LS.gh_owner = m[1]; LS.gh_repo = m[2]; const k = String(f.get("token")).trim(); if (k) LS.gh_token = k; toast(t("saved")); tab = "videos"; draw(); await sync(true); look(); });
+document.addEventListener("submit", async e => { if (e.target.id !== "conf") return; e.preventDefault(); const f = new FormData(e.target), m = String(f.get("repo")).trim().replace(/^https:\/\/github\.com\//, "").match(/^([\w.-]+)\/([\w.-]+)$/); if (!m) return toast(t("e404")); LS.gh_owner = m[1]; LS.gh_repo = m[2]; const k = String(f.get("token")).trim(); if (k) LS.gh_token = k; toast(t("saved")); tab = "videos"; draw(); await sync(true); look(); });
 document.addEventListener("change", e => { const x = e.target; if (x.id === "rsort") { rs = x.value; const y = scrollY; results(); scrollTo(0, y); } if (x.id === "rmonth") { rm = x.value; results(); } if (x.id === "lang") { lang = LS.lang = x.value; draw(); } if (x.id === "theme") { LS.theme = x.value; draw(); } if (x.id === "skin") { LS.skin = x.value; draw(); } if (x.id === "auto") LS.auto = x.checked ? "yes" : "no"; if (x.id === "mail") LS.mail = x.checked ? "yes" : "no"; if (x.id === "sort") { F.sort = x.value; videos(); } if (x.dataset.f) { F[x.dataset.f] = x.checked; videos(); } });
 document.addEventListener("input", e => { if (e.target.id === "q") { F.q = e.target.value.trim(); videos(); } });
-addEventListener("popstate", () => { if (!$("#sheet").hidden) { document.activeElement?.blur(); hideSheet(); } else if (!$("#feed").hidden) closeFeed(); });
+addEventListener("popstate", () => { if (!$("#sheet").hidden) { document.activeElement?.blur(); hideSheet(); } else if (!$("#feed").hidden) closeFeed(); else if (REP) { REP = null; draw(); } });
 document.addEventListener("visibilitychange", () => { if (document.hidden) { $$("#feed video").forEach(v => v.pause()); clearTimeout(watch.t); if (dirty) syncMarks().catch(() => {}); } else { $("#feed video")?.play().catch(() => {}); if (Date.now() - asked > 60000) sync(); look(); } });
 setInterval(() => { if (!document.hidden && job) head(); }, 15000);
 
@@ -345,8 +331,8 @@ function md5(str) {
   return h.map(x => [0, 8, 16, 24].map(s => (x >>> s & 255).toString(16).padStart(2, "0")).join("")).join("");
 }
 
-(async () => {
+async function boot() {
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   await load().catch(() => {}); if (!cfg.token) tab = "settings"; draw(); if (cfg.token) { await sync(); look(); }
-})();
+}
 if (sessionStorage.fresh) { delete sessionStorage.fresh; toast(t("upToDate")); }
