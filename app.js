@@ -106,7 +106,7 @@ function mark(s, d) {
   clearTimeout(mark.t); mark.t = setTimeout(() => syncMarks().catch(() => {}), 4000); return m;
 }
 /* any copy of the story may carry the pick; the newest word counts */
-const mk = s => Object.assign({}, ...(s.posts || [s]).map(p => marks[p.k]).filter(Boolean).sort((a, b) => (a.t || 0) - (b.t || 0))), st = s => mk(s).status || "";
+const mk = s => Object.assign({}, ...(s.posts || [s]).map(p => marks[p.k]).filter(Boolean).sort((a, b) => (a.t || 0) - (b.t || 0))), st = s => { const m = mk(s); return m.status === "picked" && (m.at || m.t || 0) < Date.now() / 1000 - 7 * 86400 ? "" : m.status || ""; };          /* a saved story stays for seven days */
 
 /* ---------- stories ---------- */
 function stories() {
@@ -258,7 +258,7 @@ function act(a, s, box) {
   if (a === "share") return share(`${title(s)}\n${s.posts[0].url}`);
   if (a === "open") return window.open(http(s.posts[0].url), "_blank", "noreferrer");
   if (a === "details") return details(s);
-  const want = {pick: "picked", skip: "skipped", produced: "produced"}[a], now = st(s) === want ? "" : want; mark(s, {status: now}); navigator.vibrate?.(12); toast(now ? t({picked: "pickedT", skipped: "skippedT", produced: "produced"}[now]) : t("undone"));
+  const want = {pick: "picked", skip: "skipped", produced: "produced"}[a], now = st(s) === want ? "" : want; mark(s, {status: now, ...(now === "picked" ? {at: Math.floor(Date.now() / 1000)} : {})}); navigator.vibrate?.(12); toast(now ? t({picked: "pickedT", skipped: "skippedT", produced: "produced"}[now]) : t("undone"));
   if (box) { const b = $("[data-act=pick]", box); b.className = st(s) === "picked" ? "on" : ""; b.innerHTML = li(L.pick) + t(st(s) === "picked" ? "unpick" : "pick"); if (now === "skipped") box.nextElementSibling?.scrollIntoView({behavior: "smooth"}); }
 }
 
