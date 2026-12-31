@@ -144,5 +144,13 @@ macno|This one is published from the Mac.|هذا يُنشر من جهاز Mac.|C
 nonet|Choose Instagram or Facebook.|اختر Instagram أو Facebook.|Choisissez Instagram ou Facebook.|Elija Instagram o Facebook.
 anew|Make and publish again|اصنعه وانشره من جديد|Refaire et republier|Rehacer y volver a publicar
 anewD|For a post you deleted on Instagram or Facebook. It is drawn again and waits in Review.|لمنشور حذفته من Instagram أو Facebook. يُرسم من جديد وينتظر في المراجعة.|Pour une publication supprimée. Elle est redessinée et attend dans Validation.|Para una publicación borrada. Se dibuja de nuevo y espera en Revisión.
+r_t|Reach|الانتشار|Portée|Alcance
+r_views|Views|المشاهدات|Vues|Visitas
+r_reach|People|الأشخاص|Personnes|Personas
+r_likes|Likes|الإعجابات|J’aime|Me gusta
+r_comments|Comments|التعليقات|Commentaires|Comentarios
+r_shares|Shares|المشاركات|Partages|Compartidos
+r_saved|Saves|الحفظ|Enregistrements|Guardados
+r_gone|No longer on Instagram|لم يعد على Instagram|N’est plus sur Instagram|Ya no está en Instagram
 stale|Changed since|تغيّر منذ ذلك|Modifié depuis|Cambió desde entonces`;
 const TT = Object.fromEntries(WORDS1.split("\n").map(l => { const [k, ...v] = l.split("|"); return [k, v]; })), LANGS = ["en", "ar", "fr", "es"];

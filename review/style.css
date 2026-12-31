@@ -30,3 +30,4 @@ details{border-top:1px solid var(--line)}details[open]{padding-bottom:14px}detai
 .bar.three{grid-template-columns:1.5fr 1.2fr 1fr}.bar.three .btn{padding:0 8px}
 /* a film is shown as Instagram shows it in the grid: the middle of its thumbnail */
 .shot.film img{object-position:center}.shot{aspect-ratio:3/4}
+.reach{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}.reach span{display:inline-flex;gap:4px;align-items:center}.reach svg{width:16px;height:16px;color:var(--soft)}.reachbox{display:grid;gap:10px;background:var(--card);border-radius:16px;padding:14px 16px}.reachbox dl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 0}.reachbox dt{color:var(--soft);font-size:13px}.reachbox dd{margin:0;font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}.reachbox>div+div{border-top:1px solid var(--line);padding-top:10px}
