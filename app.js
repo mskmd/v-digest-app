@@ -122,7 +122,7 @@ function stories() {
   return out.sort((a, b) => b.rank - a.rank);
 }
 const leftOut = () => { const seen = new Set(stories().flatMap(s => s.posts.map(p => p.k))); return R.flatMap(r => r.d.left.map(p => single(p, r.d.clips))).filter(s => !seen.has(s.k) && seen.add(s.k)); };
-const single = (p, clips) => ({k: p.k, tr: p.tr, ar: p.ar || "", en: p.en, sec: "left", score: p.score, total: p.views, age: Math.max(0, (Date.now() / 1000 - p.t) / 3600), speed: p.speed ?? Math.round(p.views / Math.max(1, (Date.now() / 1000 - p.t) / 3600)), pages: 1, arab_pages: 1, chk: p.chk || "", old: p.old, bad: p.bad, cc: "", shows: "", rank: 0, posts: [p], clips, hist: p.hist, state: p.state, was: p.was, checked: p.checked, t: p.t});
+const single = (p, clips) => ({k: p.k, tr: p.tr, ar: p.ar || "", en: p.en, sec: "left", score: p.score, total: p.views, age: Math.max(0, (Date.now() / 1000 - p.t) / 3600), speed: p.speed ?? Math.round(p.views / Math.max(1, (Date.now() / 1000 - p.t) / 3600)), pages: 1, arab_pages: 1, chk: p.chk || "", old: p.old, bad: p.bad, cc: p.cc || "", arab: p.arab, shows: "", rank: 0, posts: [p], clips, hist: p.hist, state: p.state, was: p.was, checked: p.checked, t: p.t});
 const risers = () => rise.items.map(x => single(x, R[0]?.d.clips || []));
 /* how old the video itself is: the moment it was first seen online, not the moment of this post */
 const span = s => { const h = Math.max(0, s / 3600), [v, u] = h < 1 ? [Math.round(h * 60), "minute"] : h < 48 ? [Math.round(h), "hour"] : h < 24 * 60 ? [Math.round(h / 24), "day"] : h < 24 * 700 ? [Math.round(h / 730), "month"] : [Math.round(h / 8766), "year"]; return new Intl.NumberFormat(loc(), {style: "unit", unit: u, unitDisplay: "long"}).format(v); };
@@ -169,9 +169,9 @@ function videos() {
   $(".chips").scrollLeft = keep;
 }
 function rising() {
-  const all = risers().filter(s => st(s) !== "skipped"), G = [["up", ["up", "in"]], ["wait", ["new", "steady"]], ["slow", ["slow"]]].map(([k, v]) => [k, all.filter(s => v.includes(s.state))]); feed = G.flatMap(g => g[1]); let i = 0;
+  const all = risers().filter(s => st(s) !== "skipped"), G = [["rArab", all.filter(s => s.arab)], ...[["up", ["up", "in"]], ["wait", ["new", "steady"]], ["slow", ["slow"]]].map(([k, v]) => [k, all.filter(s => !s.arab && v.includes(s.state))])]; feed = G.flatMap(g => g[1]); let i = 0;
   $("#main").innerHTML = `<div class="pad"><p>${t("risingIntro")}</p><button class="btn" data-run="rising" ${job || !all.length ? "disabled" : ""}>${t("risingRun")}, $0.02</button>${rise.at ? `<span class="dim">${t("lastLook")} ${ago(rise.at)}</span>` : ""}</div>` +
-    (all.length ? G.map(([k, l]) => l.length ? `<h2 class="band">${t(k)} <small>${l.length}</small></h2><div class="grid">${l.map(s => card(s, i++)).join("")}</div>` : "").join("") : `<div class="empty">${t("risingNone")}</div>`);
+    (all.length ? G.map(([k, l]) => l.length ? `<h2 class="band">${t(k)} <small>${l.length}</small></h2>${k === "rArab" ? `<p class="dim">${t("rArabNote")}</p>` : ""}<div class="grid">${l.map(s => card(s, i++)).join("")}</div>` : "").join("") : `<div class="empty">${t("risingNone")}</div>`);
 }
 /* the tracked stories of a month, as on the Macs */
 const monthOf = s => new Date((s + 10800) * 1000).toISOString().slice(0, 7), monthName = m => new Intl.DateTimeFormat(loc(), {month: "long", year: "numeric"}).format(new Date(m + "-15"));
