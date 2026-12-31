@@ -74,7 +74,7 @@ async function sync(loud) {
     if ((idx.results || 0) > (RES?.stamp || 0)) { RES = {...JSON.parse(await (await gh("contents/results.json?ref=app-data", {raw: true})).text()), stamp: idx.results}; await put("results", RES); fresh = true; }
     try {                                                            /* the counts made with Check now on a Mac */
       const L = JSON.parse(await (await gh("contents/live_results.json?ref=app-marks", {raw: true})).text());
-      if (RES && L.at > (RES.live || 0)) { const by = Object.fromEntries(RES.posts.map(p => [p.k, p])); for (const p of L.posts) by[p.k] = by[p.k] ? {...by[p.k], v: Math.max(by[p.k].v, p.v), seen: Math.max(by[p.k].seen || 0, p.seen || 0)} : p; RES = {...RES, posts: Object.values(by), live: L.at, at: Math.max(RES.at, L.at)}; await put("results", RES); fresh = true; }
+      if (RES && L.at > (RES.live || 0)) { const by = Object.fromEntries(RES.posts.map(p => [p.k, p])); for (const p of L.posts) by[p.k] = by[p.k] ? {...by[p.k], v: p.v, seen: p.seen || 0} : p; RES = {...RES, posts: Object.values(by), live: L.at, at: L.at}; await put("results", RES); fresh = true; }
     } catch {}
     await syncMarks(); if (fresh || !R.length) await load();
     if ($("#feed").hidden) draw(); else head();
