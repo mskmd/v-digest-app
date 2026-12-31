@@ -88,3 +88,6 @@ label.f input,label.f select,textarea,input[type=search]{border-radius:14px;box-
 .tag:not(.glass,.old,.age.old){box-shadow:none}html[data-skin=petrol] :is(.tag:not(.glass,.old,.no),.age.late){background:#ff8a74;color:#2a0d08}html[data-skin=petrol] .age.old,html[data-skin=petrol] .tag.old{background:#ff6f7d;color:#22060a}
 #other{width:42px;height:42px;display:grid;place-items:center;flex:none;border-radius:14px}header #other svg{width:27px;height:27px;stroke:none}
 @media(prefers-reduced-transparency:reduce){header,.chips,nav,#sheet{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--card)}}
+
+.odds{font-weight:600;white-space:nowrap}.odds.hi{color:var(--green)}.odds.mid{color:var(--go)}.odds.lo{color:var(--soft)}
+.src>svg{display:inline-block;vertical-align:-2px;margin-inline-end:4px}

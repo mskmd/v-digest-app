@@ -110,19 +110,19 @@ const mk = s => Object.assign({}, ...(s.posts || [s]).map(p => marks[p.k]).filte
 
 /* ---------- stories ---------- */
 function stories() {
-  const seen = new Set(), out = [], fresh = {}, now = Date.now() / 1000;            /* newest run first; it also brings new view counts for stories shown earlier */
+  const seen = new Set(), out = [], fresh = {}, readAt = {}, w = R[0]?.d.fc, now = Date.now() / 1000;            /* newest run first; it also brings new view counts for stories shown earlier */
   for (const r of R) {
     for (const s of r.d.stories) {
       if (s.posts.some(p => seen.has(p.k))) continue; s.posts.forEach(p => seen.add(p.k)); s.k = s.posts[0].k; s.clips = r.d.clips; if (isOld(s)) s.sec = "old";
       for (const p of s.posts) if (fresh[p.k] > p.views) { s.total += fresh[p.k] - p.views; p.views = fresh[p.k]; }
-      s.age = Math.max(0, now - Math.min(...s.posts.map(p => p.t))) / 3600; out.push(s);
+      s.age = Math.max(0, now - Math.min(...s.posts.map(p => p.t))) / 3600; const t0 = Math.min(...s.posts.map(p => p.t)), at = Math.max(r.d.at, ...s.posts.map(p => readAt[p.k] || 0)); s.chance = s.total >= 1e6 ? 1 : w && now - t0 < 216e3 ? chance(w, s.posts.every(p => p.platform === "x"), s.total, (at - t0) / 3600) : null; out.push(s);
     }
-    for (const [k, v] of Object.entries(r.d.again || {})) fresh[k] = Math.max(v, fresh[k] || 0);
+    for (const [k, v] of Object.entries(r.d.again || {})) if (v > (fresh[k] || 0)) { fresh[k] = v; readAt[k] = r.d.at; }
   }
   return out.sort((a, b) => b.rank - a.rank);
 }
 const leftOut = () => { const seen = new Set(stories().flatMap(s => s.posts.map(p => p.k))); return R.flatMap(r => r.d.left.map(p => single(p, r.d.clips))).filter(s => !seen.has(s.k) && seen.add(s.k)); };
-const single = (p, clips) => ({k: p.k, tr: p.tr, ar: p.ar || "", en: p.en, sec: "left", score: p.score, total: p.views, age: Math.max(0, (Date.now() / 1000 - p.t) / 3600), speed: p.speed ?? Math.round(p.views / Math.max(1, (Date.now() / 1000 - p.t) / 3600)), pages: 1, arab_pages: 1, chk: p.chk || "", old: p.old, bad: p.bad, cc: p.cc || "", arab: p.arab, shows: "", rank: 0, posts: [p], clips, hist: p.hist, state: p.state, was: p.was, checked: p.checked, t: p.t});
+const single = (p, clips) => ({k: p.k, tr: p.tr, ar: p.ar || "", en: p.en, sec: "left", score: p.score, total: p.views, age: Math.max(0, (Date.now() / 1000 - p.t) / 3600), speed: p.speed ?? Math.round(p.views / Math.max(1, (Date.now() / 1000 - p.t) / 3600)), pages: 1, arab_pages: 1, chk: p.chk || "", old: p.old, bad: p.bad, cc: p.cc || "", arab: p.arab, shows: "", rank: 0, posts: [p], clips, hist: p.hist, chance: p.chance, state: p.state, was: p.was, checked: p.checked, t: p.t});
 const risers = () => rise.items.map(x => single(x, R[0]?.d.clips || []));
 /* how old the video itself is: the moment it was first seen online, not the moment of this post */
 const span = s => { const h = Math.max(0, s / 3600), [v, u] = h < 1 ? [Math.round(h * 60), "minute"] : h < 48 ? [Math.round(h), "hour"] : h < 24 * 60 ? [Math.round(h / 24), "day"] : h < 24 * 700 ? [Math.round(h / 730), "month"] : [Math.round(h / 8766), "year"]; return new Intl.NumberFormat(loc(), {style: "unit", unit: u, unitDisplay: "long"}).format(v); };
@@ -139,6 +139,10 @@ function pickList() {
 }
 
 /* ---------- pieces ---------- */
+/* the chance to reach 1M (400K for a story that is only on X), from the weights of the newest run */
+const chance = (w, x, v, h) => { const g = x ? 4e5 : 1e6; if (v >= g) return 1; if (!w?.length) return null; const z = w[0] + w[1] * Math.log2(Math.max(v / g, .001)) + w[2] * Math.log2(Math.max(h, 2)); return Math.min(.97, 1 / (1 + Math.exp(-z))); };
+const odds = s => { const c = s.chance; if (c == null || c >= 1) return ""; const p = Math.round(c * 100); return `<span class="odds ${c >= .5 ? "hi" : c >= .2 ? "mid" : "lo"}" title="${t("oddsD")}">${p < 5 ? "<5" : p}% ${t("oddsTo")} ${s.posts.every(p => p.platform === "x") ? "400K" : "1M"}</span>`; };
+const origin = s => { const o = s.origin; if (!o) return ""; const f = o.how === "credit" ? o.first : null, a = (x, n) => x ? `<a dir="ltr" target="_blank" rel="noreferrer" href="${esc(http(x))}">${esc(n || x.replace(/^https?:\/\/(www\.)?/, "").slice(0, 40))}</a>` : `<b dir="auto">${esc(n)}</b>`; return `<h2>${t("origin")}</h2><p class="src">${ic(o.platform)} ${a(o.url, o.who)}, ${o.how === "credit" ? t("oCredit") + (o.n > 1 ? ` (${o.n})` : "") : `${ago(o.t)}. ${t("oFirst")}`}</p>${f && f.url !== o.url ? `<p class="src dim">${ic(f.platform)} ${a(f.url, f.who)}, ${ago(f.t)}. ${t("oFirst")}</p>` : ""}`; };
 const road = s => { const w = Math.min(1, s.total / 1e6), by = {}; s.posts.forEach(p => by[p.platform] = (by[p.platform] || 0) + p.views); const sum = Object.values(by).reduce((a, b) => a + b, 0) || 1; return `<div class="road">${ORDER.filter(p => by[p]).map(p => `<i class="${p}" style="width:${by[p] / sum * w * 100}%"></i>`).join("")}</div>`; };
 const tag = s => s.ours ? ["ours", t("ours")] : s.bad ? ["old", t("check")] : s.state === "up" ? ["up", t("up")] : s.state === "in" ? ["in", t("inn")] : s.state === "slow" ? ["slow", t("slow")] : s.chk && !isOld(s) ? ["", t("check")] : null;
 const tagH = s => { const c = tag(s); return c ? `<span class="tag ${c[0]}">${c[1]}</span>` : ""; };
@@ -149,7 +153,7 @@ function line(x) {
   return `<svg class="line ${x.posts[0].platform}" viewBox="0 0 200 48" aria-hidden="true"><path class="goal" d="M0 6H200"/><path d="M${pts.map(p => `${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join("L")}"/>${pts.slice(1).map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3"/>`).join("")}</svg>`;
 }
 const hero = s => `<button class="hero ${st(s)}" data-i="0">${img(s)}<span class="top">${ageTag(s)}${tagH(s)}</span><span class="say"><strong dir="auto">${esc(title(s))}</strong><span class="st"><b>${n(s.total)}</b> ${n(s.speed)}${t("perH")}<span class="plats">${plats(s)}</span></span>${road(s)}</span></button>`;
-const card = (s, i) => `<button class="card ${st(s)}" data-i="${i}"><span class="pic">${img(s)}${ageTag(s)}${tagH(s)}<span class="num"><b>${n(s.total)}</b><span>${n(s.speed)}${t("perH")}</span></span><span class="plats">${plats(s)}</span></span>${s.hist ? "" : road(s)}<span class="cap">${s.hist ? line(s) : ""}<strong dir="auto">${esc(title(s))}</strong><span class="meta">${flag(s.cc)} ${s.hist && s.checked ? `${t("before")} ${n(s.was)}${t("perH")}` : `${s.pages} ${s.pages > 1 ? t("pages") : t("page")}`}${s.arab_pages ? "" : `<br><em>${t("notArab")}</em>`}</span></span></button>`;
+const card = (s, i) => `<button class="card ${st(s)}" data-i="${i}"><span class="pic">${img(s)}${ageTag(s)}${tagH(s)}<span class="num"><b>${n(s.total)}</b><span>${n(s.speed)}${t("perH")}</span></span><span class="plats">${plats(s)}</span></span>${s.hist ? "" : road(s)}<span class="cap">${s.hist ? line(s) : ""}<strong dir="auto">${esc(title(s))}</strong><span class="meta">${odds(s)} ${flag(s.cc)} ${s.hist && s.checked ? `${t("before")} ${n(s.was)}${t("perH")}` : `${s.pages} ${s.pages > 1 ? t("pages") : t("page")}`}${s.arab_pages ? "" : `<br><em>${t("notArab")}</em>`}</span></span></button>`;
 
 /* ---------- screens ---------- */
 function head() {
@@ -263,11 +267,11 @@ function sheet(h) { const s = $("#sheet"); s.innerHTML = h; s.hidden = $("#shade
 function hideSheet() { $("#sheet").hidden = $("#shade").hidden = true; }
 function details(s) {
   const p = s.posts[0], m = mk(s);
-  sheet(`<h2 dir="auto" style="font-size:19px;line-height:1.5;text-align:right">${esc(title(s))}</h2><div class="facts"><div><b>${n(s.total)}</b><span>${t("views")}</span></div><div><b>${n(s.speed)}</b><span>${t("perHour")}</span></div>${s.score ? `<div><b>${s.score}</b><span>${t("score")}</span></div>` : ""}</div>
+  sheet(`<h2 dir="auto" style="font-size:19px;line-height:1.5;text-align:right">${esc(title(s))}</h2><div class="facts"><div><b>${n(s.total)}</b><span>${t("views")}</span></div><div><b>${n(s.speed)}</b><span>${t("perHour")}</span></div>${s.score ? `<div><b>${s.score}</b><span>${t("score")}</span></div>` : ""}</div>${odds(s) ? `<p>${odds(s)}</p>` : ""}
    ${s.ours ? `<div class="alert done"><h2>${t("ours")}</h2><p>${n(s.ours.views)}, ${ago(s.ours.t)}. <a target="_blank" rel="noreferrer" href="${esc(http(s.ours.url))}">${t("see")}</a></p></div>` : ""}
    ${s.chk ? `<div class="alert ${isOld(s) ? "old" : ""}"><h2>${t("checkT")}</h2><p dir="auto">${esc(tx(s, "chk"))}</p>${s.old ? `<p>${t("oldT").replace("{n}", s.old.days)}. <a target="_blank" rel="noreferrer" href="${esc(http(s.old.url))}">${t("see")}</a></p>` : ""}</div>` : ""}
    ${s.shows ? `<h2>${t("shows")}</h2><p dir="auto">${esc(tx(s, "shows"))}</p>` : ""}${s.hist ? line(s) : ""}
-   <h2>${t("posted")}</h2><div class="who">${s.posts.map(x => `${ic(x.platform)}<a dir="ltr" target="_blank" rel="noreferrer" href="${esc(http(x.url))}">${esc(x.page)}</a><span>${n(x.views)}</span>`).join("")}</div>
+   ${origin(s)}<h2>${t("posted")}</h2><div class="who">${s.posts.map(x => `${ic(x.platform)}<a dir="ltr" target="_blank" rel="noreferrer" href="${esc(http(x.url))}">${esc(x.page)}</a><span>${n(x.views)}</span>`).join("")}</div>
    <label class="f">${t("note")}<textarea id="note" rows="3" placeholder="${t("noteP")}">${esc(m.note)}</textarea></label><button class="btn" id="prod">${t("produced")}${st(s) === "produced" ? " ✓" : ""}</button>
    <h2>${t("caption")}</h2><p dir="auto" class="dim">${esc(p.text)}</p>`);
   $("#note").onchange = e => { mark(s, {note: e.target.value}); toast(t("saved")); }; $("#prod").onclick = () => { act("produced", s); history.back(); };
