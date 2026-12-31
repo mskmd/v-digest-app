@@ -142,5 +142,7 @@ everything|All|الكل|Tout|Todo
 cleared|Cleared|مُسح|Effacé|Quitado
 macno|This one is published from the Mac.|هذا يُنشر من جهاز Mac.|Celui-ci se publie depuis le Mac.|Esta se publica desde el Mac.
 nonet|Choose Instagram or Facebook.|اختر Instagram أو Facebook.|Choisissez Instagram ou Facebook.|Elija Instagram o Facebook.
+anew|Make and publish again|اصنعه وانشره من جديد|Refaire et republier|Rehacer y volver a publicar
+anewD|For a post you deleted on Instagram or Facebook. It is drawn again and waits in Review.|لمنشور حذفته من Instagram أو Facebook. يُرسم من جديد وينتظر في المراجعة.|Pour une publication supprimée. Elle est redessinée et attend dans Validation.|Para una publicación borrada. Se dibuja de nuevo y espera en Revisión.
 stale|Changed since|تغيّر منذ ذلك|Modifié depuis|Cambió desde entonces`;
 const TT = Object.fromEntries(WORDS1.split("\n").map(l => { const [k, ...v] = l.split("|"); return [k, v]; })), LANGS = ["en", "ar", "fr", "es"];
